@@ -346,6 +346,21 @@ export const TA_PHRASES: Record<string, string> = {
   'Product Revenue Ranking': 'தயாரிப்பு வருவாய் தரவரிசை',
   'Top Revenue Customers': 'முன்னணி வருவாய் வாடிக்கையாளர்கள்',
   'Operational Risks & Shortages': 'செயல்பாட்டு அபாயங்கள் & பற்றாக்குறை',
+
+  // Artisans, Products & Clusters
+  'Selvi Muthukumar': 'செல்வி முத்துக்குமார்',
+  'Lakshmi Narayanan': 'லட்சுமி நாராயணன்',
+  'Kavitha Balasubramanian': 'கவிதா பாலசுப்பிரமணியன்',
+  'Muruganandam S.': 'முருகானந்தம் எஸ்.',
+  'Valliappan K.': 'வள்ளியப்பன் கே.',
+  'Handwoven Palmyra Export Basket': 'கைநெசவு பனை ஓலை ஏற்றுமதி கூடை',
+  'Indigo Palm Table Runner Set': 'இண்டிகோ பனை மேசை விரிப்பு தொகுப்பு',
+  'Palm Leaf Baskets': 'பனை ஓலைக் கூடைகள்',
+  'Handwoven Table Mats': 'கைநெசவு மேசை பாய்கள்',
+  'Bamboo Storage Hampers': 'மூங்கில் சேமிப்பு கூடைகள்',
+  'Thanjavur East': 'தஞ்சாவூர் கிழக்கு',
+  'Kumbakonam North': 'கும்பகோணம் வடக்கு',
+  'Trichy River Belt': 'திருச்சி ஆற்றுப் படுகை',
 };
 
 const LOWER_LOOKUP = new Map<string, string>(

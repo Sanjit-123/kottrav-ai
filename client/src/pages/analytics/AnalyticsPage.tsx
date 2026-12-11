@@ -217,7 +217,7 @@ export const AnalyticsPage: React.FC = () => {
                 {topProducts.map((p: any) => (
                   <tr key={p.sku || p.productName}>
                     <td className="px-4 py-2.5 font-medium text-[#2A1F29]">
-                      {p.productName} <span className="text-[11px] text-[#746773]">({p.sku})</span>
+                      {t(p.productName)} <span className="text-[11px] text-[#746773]">({p.sku})</span>
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{p.ordersCount}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(p.unitsSold)}</td>
@@ -285,7 +285,7 @@ export const AnalyticsPage: React.FC = () => {
                     <td className="px-4 py-2.5 font-semibold text-[#2A1F29]">{row.orderNumber}</td>
                     <td className="px-4 py-2.5 uppercase text-[11px] text-[#746773]">{row.orderType}</td>
                     <td className="px-4 py-2.5">{row.customerName}</td>
-                    <td className="px-4 py-2.5 text-[#746773]">{row.productName}</td>
+                    <td className="px-4 py-2.5 text-[#746773]">{t(row.productName)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.quantity)}</td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{formatCurrency(row.totalAmount)}</td>
                     <td className="px-4 py-2.5 text-right text-[#1E7E47] tabular-nums">{formatCurrency(row.paidAmount)}</td>

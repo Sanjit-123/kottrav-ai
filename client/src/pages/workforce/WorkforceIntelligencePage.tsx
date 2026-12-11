@@ -190,7 +190,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           </div>
           <p className="text-xs text-[#746773]">
             {t('Authorized Scope:', 'அங்கீகரிக்கப்பட்ட வரம்பு:')}{' '}
-            <strong className="text-[#8E2485]">{scope.allowedClusters.join(', ')}</strong> •{' '}
+            <strong className="text-[#8E2485]">{scope.allowedClusters.map((c: string) => t(c)).join(', ')}</strong> •{' '}
             {t(scope.timePeriod)}
           </p>
         </div>
@@ -238,7 +238,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
               <option value="all">{t('All Allowed Clusters', 'அனைத்து தொகுப்புகள்')}</option>
             )}
             {scope.availableClusterFilters.map((c: string) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>{t(c)}</option>
             ))}
           </select>
           <select
@@ -291,7 +291,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           badge={isTa ? `${overview.capacityUtilizationPct}% பயன்பாடு` : `${overview.capacityUtilizationPct}% Utilized`}
           subtitle={
             isTa
-              ? `${scope.allowedClusters.join(', ')} தொகுப்பில் ${overview.activeArtisans} செயலில்`
+              ? `${scope.allowedClusters.map((c: string) => t(c)).join(', ')} தொகுப்பில் ${overview.activeArtisans} செயலில்`
               : `${overview.activeArtisans} active in ${scope.allowedClusters.join(', ')}`
           }
           icon={<Users />}
@@ -386,7 +386,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           title="Cluster Artisan Analytics Report"
           subtitle={
             isTa
-              ? `${scope.allowedClusters.join(', ')} வரம்பிற்கு மட்டும் • எடையுள்ள மதிப்பீடு, உற்பத்தி & ஊதியம்`
+              ? `${scope.allowedClusters.map((c: string) => t(c)).join(', ')} வரம்பிற்கு மட்டும் • எடையுள்ள மதிப்பீடு, உற்பத்தி & ஊதியம்`
               : `Scoped solely to ${scope.allowedClusters.join(', ')} • Weighted scoring, yield & cluster wage liability`
           }
           action={
@@ -485,7 +485,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                   >
                     <td className="px-4 py-3">
                       <p className="font-semibold text-[#2A1F29]">
-                        {a.name}{' '}
+                        {t(a.name)}{' '}
                         {a.isProvisional && (
                           <span className="ml-1 rounded bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] text-[#A8721A]">
                             {t('Provisional', 'தற்காலிக')}
@@ -493,7 +493,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                         )}
                       </p>
                       <p className="text-[11px] text-[#746773]">
-                        {a.artisanCode} • {a.clusterName}
+                        {a.artisanCode} • {t(a.clusterName)}
                       </p>
                     </td>
                     <td className="px-4 py-3 text-right">{formatNumber(a.assignedWork)}</td>
@@ -604,8 +604,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
                         {w.batchNumber}
                         <span className="block text-[10px] font-normal text-[#746773]">{w.orderNumber}</span>
                       </td>
-                      <td className="px-4 py-2.5">{w.artisanName}</td>
-                      <td className="px-4 py-2.5">{w.productName}</td>
+                      <td className="px-4 py-2.5">{t(w.artisanName)}</td>
+                      <td className="px-4 py-2.5">{t(w.productName)}</td>
                       <td className="px-4 py-2.5">
                         {w.completedQuantity} / {w.allocatedQuantity} ({w.pendingQuantity} {t('pending')})
                       </td>
@@ -661,7 +661,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                     to={`/orders/${u.orderId}`}
                     className="rounded border border-[#EAE1E8] bg-white px-2.5 py-1 hover:border-[#8E2485]"
                   >
-                    <strong>{u.orderNumber}</strong> ({u.productName}): {formatNumber(u.unassignedQuantity)}{' '}
+                    <strong>{u.orderNumber}</strong> ({t(u.productName)}): {formatNumber(u.unassignedQuantity)}{' '}
                     {t('unassigned', 'ஒதுக்கப்படாதது')}
                   </Link>
                 ))}
@@ -677,7 +677,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           <CardHeader title="Artisan-Wise Production Comparison" subtitle="Verified Completed vs Pending Units" />
           <CardBody className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={charts.artisanComparison}>
+              <BarChart data={charts.artisanComparison.map((d: any) => ({ ...d, name: t(d.name) }))}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE1E8" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#746773' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#746773' }} />
@@ -734,7 +734,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                 artisanPayments.map((p: any) => (
                   <tr key={p._id}>
                     <td className="px-4 py-2.5 font-semibold text-[#8E2485]">{p.paymentNumber}</td>
-                    <td className="px-4 py-2.5">{p.artisanId?.name}</td>
+                    <td className="px-4 py-2.5">{t(p.artisanId?.name)}</td>
                     <td className="px-4 py-2.5">{p.batchId?.batchNumber || '—'}</td>
                     <td className="px-4 py-2.5">{p.verifiedUnits}</td>
                     <td className="px-4 py-2.5 font-semibold">{formatCurrency(p.amount)}</td>
@@ -751,8 +751,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
       <Modal
         open={Boolean(selectedArtisan)}
         onClose={() => setSelectedArtisan(null)}
-        title={`${selectedArtisan?.name || ''} — ${t('Performance Report', 'செயல்திறன் அறிக்கை')}`}
-        subtitle={`${selectedArtisan?.artisanCode || ''} • ${selectedArtisan?.clusterName || ''} • ${t('Formula', 'சூத்திரம்')}: (Q×0.30)+(D×0.25)+(E×0.20)+(C×0.15)+(F×0.10)`}
+        title={`${t(selectedArtisan?.name) || ''} — ${t('Performance Report', 'செயல்திறன் அறிக்கை')}`}
+        subtitle={`${selectedArtisan?.artisanCode || ''} • ${t(selectedArtisan?.clusterName) || ''} • ${t('Formula', 'சூத்திரம்')}: (Q×0.30)+(D×0.25)+(E×0.20)+(C×0.15)+(F×0.10)`}
       >
         {selectedArtisan && (
           <div className="space-y-4">

@@ -433,9 +433,9 @@ export const DashboardPage: React.FC = () => {
                 className="flex items-center justify-between rounded-lg border border-[#EAE1E8] p-2.5 hover:bg-[#FAF7F2]"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#2A1F29]">{a.name}</p>
+                  <p className="text-xs font-semibold text-[#2A1F29]">{t(a.name)}</p>
                   <p className="text-[11px] text-[#746773]">
-                    {a.clusterName} • {t('Cap:', 'திறன்:')} {Math.max(0, a.maxCapacity - a.currentCommittedLoad)}/{a.maxCapacity}
+                    {t(a.clusterName)} • {t('Cap:', 'திறன்:')} {Math.max(0, a.maxCapacity - a.currentCommittedLoad)}/{a.maxCapacity}
                   </p>
                 </div>
                 <span className="rounded-full bg-[#F7EDF6] px-2.5 py-1 text-xs font-bold text-[#8E2485]">

@@ -422,7 +422,7 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
               <tbody className="divide-y divide-[#EAE1E8]">
                 {clusters.map((c: any) => (
                   <tr key={c.clusterName}>
-                    <td className="px-4 py-2.5 font-semibold text-[#8E2485]">{c.clusterName}</td>
+                    <td className="px-4 py-2.5 font-semibold text-[#8E2485]">{t(c.clusterName)}</td>
                     <td className="px-4 py-2.5">
                       {formatNumber(c.completedUnits)} / {formatNumber(c.pendingUnits)}
                     </td>
@@ -451,7 +451,7 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
             {products.map((p: any) => (
               <div key={p.productId} className="flex items-center justify-between rounded border border-[#EAE1E8] p-2.5">
                 <div>
-                  <p className="font-semibold text-[#2A1F29]">{p.name}</p>
+                  <p className="font-semibold text-[#2A1F29]">{t(p.name)}</p>
                   <p className="text-[#746773]">
                     {formatNumber(p.unitsSold)} {t('units', 'அலகுகள்')} • {p.ordersCount} {t('orders', 'ஆர்டர்கள்')}
                   </p>
