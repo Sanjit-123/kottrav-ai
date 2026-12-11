@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { shouldUsePureJsDb } from '../config/pureJsMongoose';
 import authRoutes from '../modules/auth/auth.routes';
 import organizationRoutes from '../modules/organizations/organizations.routes';
 import customerRoutes from '../modules/customers/customers.routes';
@@ -22,7 +23,12 @@ import storefrontRoutes from '../modules/storefront/storefront.routes';
 const router = Router();
 
 router.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'kottrav-ai-api', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    service: 'kottrav-ai-api',
+    database: shouldUsePureJsDb() ? 'in-memory-json' : 'mongodb',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 router.use('/auth', authRoutes);

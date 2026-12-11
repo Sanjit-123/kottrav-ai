@@ -28,9 +28,8 @@ module.exports = async (req, res) => {
     return app(req, res);
   } catch (err) {
     res.status(503).json({
-      error: 'Kottrav.ai API failed to initialize database connection.',
+      error: 'Kottrav.ai API failed to initialize.',
       details: err && err.message ? err.message : String(err),
-      hint: 'Set MONGODB_URI in Vercel Project Environment Variables (MongoDB Atlas connection string).',
     });
   }
 };

@@ -1,7 +1,14 @@
+import './pureJsMongoose';
 import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
 import { env } from './env';
+import {
+  installPureJsMongooseIfConfigured,
+  loadPureJsSnapshotIfPresent,
+  resetPureJsCollections,
+  shouldUsePureJsDb,
+} from './pureJsMongoose';
 
 let replSet: any = null;
 let transactionsSupported = false;
@@ -20,6 +27,13 @@ export async function connectDatabase(): Promise<void> {
   }
 
   connectPromise = (async () => {
+    if (installPureJsMongooseIfConfigured()) {
+      loadPureJsSnapshotIfPresent();
+      transactionsSupported = false;
+      console.log('Connected to pure-JS in-memory/JSON datastore (MongoDB-free mode)');
+      return;
+    }
+
     mongoose.set('strictQuery', true);
 
     if (process.env.FORCE_IN_MEMORY_DB !== 'true') {
@@ -73,6 +87,10 @@ export async function connectDatabase(): Promise<void> {
 
 export async function disconnectDatabase(): Promise<void> {
   connectPromise = null;
+  if (shouldUsePureJsDb()) {
+    resetPureJsCollections();
+    return;
+  }
   await mongoose.disconnect();
   if (replSet) {
     await replSet.stop();
