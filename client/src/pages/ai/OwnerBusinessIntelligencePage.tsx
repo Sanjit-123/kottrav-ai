@@ -317,11 +317,15 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a follow-up or business question (e.g. 'Why is production delayed this month?' or 'What is my total profit?')..."
+              placeholder={
+                isTa
+                  ? "விற்பனை, வருவாய், லாபம், தாமத ஆர்டர்கள் அல்லது தொகுப்பு திறன் பற்றி கேளுங்கள்..."
+                  : "Ask a follow-up or business question (e.g. 'Why is production delayed this month?' or 'What is my total profit?')..."
+              }
               className="flex-1 rounded-lg border border-[#EAE1E8] px-3 py-2 text-sm focus:border-[#8E2485] focus:outline-none"
             />
             <Button type="submit" disabled={chatMut.isPending}>
-              <Send className="h-4 w-4" /> {chatMut.isPending ? 'Analyzing...' : 'Ask BI'}
+              <Send className="h-4 w-4" /> {chatMut.isPending ? (isTa ? 'பகுப்பாய்வு...' : 'Analyzing...') : isTa ? 'கேள்' : 'Ask BI'}
             </Button>
           </form>
         </CardBody>
@@ -332,20 +336,32 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
         <KPICard
           title="Total Revenue (Sales)"
           value={formatCurrency(finance.totalRevenue)}
-          subtitle={`Growth: ${sales.salesGrowthPct >= 0 ? '+' : ''}${sales.salesGrowthPct}% vs prior • AOV ${formatCurrency(sales.averageOrderValue)}`}
+          subtitle={
+            isTa
+              ? `வளர்ச்சி: ${sales.salesGrowthPct >= 0 ? '+' : ''}${sales.salesGrowthPct}% • சராசரி ஆர்டர் ${formatCurrency(sales.averageOrderValue)}`
+              : `Growth: ${sales.salesGrowthPct >= 0 ? '+' : ''}${sales.salesGrowthPct}% vs prior • AOV ${formatCurrency(sales.averageOrderValue)}`
+          }
           icon={<TrendingUp className="h-5 w-5" />}
         />
         <KPICard
           title="Cash Received"
           value={formatCurrency(finance.cashReceived)}
-          subtitle={`Outstanding Receivables: ${formatCurrency(finance.outstandingCustomerPayments)}`}
+          subtitle={
+            isTa
+              ? `வரவேண்டிய நிலுவை: ${formatCurrency(finance.outstandingCustomerPayments)}`
+              : `Outstanding Receivables: ${formatCurrency(finance.outstandingCustomerPayments)}`
+          }
           icon={<IndianRupee className="h-5 w-5" />}
           accent="success"
         />
         <KPICard
           title="Recorded Expenses & Wages"
           value={formatCurrency(finance.recordedExpenses)}
-          subtitle={`Materials: ${formatCurrency(finance.procurementCosts)} • Owed Artisans: ${formatCurrency(finance.artisanWagesPending)}`}
+          subtitle={
+            isTa
+              ? `பொருட்கள்: ${formatCurrency(finance.procurementCosts)} • கைவினைஞர் நிலுவை: ${formatCurrency(finance.artisanWagesPending)}`
+              : `Materials: ${formatCurrency(finance.procurementCosts)} • Owed Artisans: ${formatCurrency(finance.artisanWagesPending)}`
+          }
           icon={<ShoppingBag className="h-5 w-5" />}
           accent="warning"
         />
@@ -363,7 +379,11 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
         <Card>
           <CardHeader
             title="Sales Trend — Individual vs Enterprise Bulk"
-            subtitle={`Individual: ${formatCurrency(sales.individualSales.revenue)} (${sales.individualSales.count}) • Enterprise: ${formatCurrency(sales.enterpriseSales.revenue)} (${sales.enterpriseSales.count})`}
+            subtitle={
+              isTa
+                ? `தனிப்பட்ட: ${formatCurrency(sales.individualSales.revenue)} (${sales.individualSales.count}) • நிறுவனம்: ${formatCurrency(sales.enterpriseSales.revenue)} (${sales.enterpriseSales.count})`
+                : `Individual: ${formatCurrency(sales.individualSales.revenue)} (${sales.individualSales.count}) • Enterprise: ${formatCurrency(sales.enterpriseSales.revenue)} (${sales.enterpriseSales.count})`
+            }
           />
           <CardBody className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -372,8 +392,8 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
                 <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#746773' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#746773' }} />
                 <Tooltip />
-                <Bar dataKey="bulkRevenue" name="Enterprise Bulk (₹)" fill="#8E2485" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="individualRevenue" name="Individual (₹)" fill="#B07D4F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="bulkRevenue" name={isTa ? 'நிறுவன மொத்தம் (₹)' : 'Enterprise Bulk (₹)'} fill="#8E2485" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="individualRevenue" name={isTa ? 'தனிப்பட்ட (₹)' : 'Individual (₹)'} fill="#B07D4F" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -384,7 +404,7 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
             title="Cluster Production & Capacity Comparison"
             action={
               <Link to="/workforce-analytics" className="text-xs font-medium text-[#8E2485] hover:underline">
-                Open Workforce Dashboard →
+                {t('Open Workforce Dashboard →', 'பணியாளர் பலகையைத் திற →')}
               </Link>
             }
           />
@@ -392,11 +412,11 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
                 <tr>
-                  <th className="px-4 py-2.5">Cluster</th>
-                  <th className="px-4 py-2.5">Completed / Pending</th>
-                  <th className="px-4 py-2.5">Avail Cap</th>
-                  <th className="px-4 py-2.5">Delayed</th>
-                  <th className="px-4 py-2.5">QA Pass</th>
+                  <th className="px-4 py-2.5">{t('Cluster', 'தொகுப்பு')}</th>
+                  <th className="px-4 py-2.5">{t('Completed / Pending', 'முடிந்தது / நிலுவை')}</th>
+                  <th className="px-4 py-2.5">{t('Avail Cap', 'கிடைக்கும் திறன்')}</th>
+                  <th className="px-4 py-2.5">{t('Delayed', 'தாமதம்')}</th>
+                  <th className="px-4 py-2.5">{t('QA Pass', 'தர தேர்ச்சி')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE1E8]">
@@ -432,7 +452,9 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
               <div key={p.productId} className="flex items-center justify-between rounded border border-[#EAE1E8] p-2.5">
                 <div>
                   <p className="font-semibold text-[#2A1F29]">{p.name}</p>
-                  <p className="text-[#746773]">{formatNumber(p.unitsSold)} units • {p.ordersCount} orders</p>
+                  <p className="text-[#746773]">
+                    {formatNumber(p.unitsSold)} {t('units', 'அலகுகள்')} • {p.ordersCount} {t('orders', 'ஆர்டர்கள்')}
+                  </p>
                 </div>
                 <span className="font-bold text-[#8E2485]">{formatCurrency(p.revenue)}</span>
               </div>
@@ -447,7 +469,9 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
               <div key={c.customerId} className="flex items-center justify-between rounded border border-[#EAE1E8] p-2.5">
                 <div>
                   <p className="font-semibold text-[#2A1F29]">{c.name}</p>
-                  <p className="capitalize text-[#746773]">{c.type} • {c.ordersCount} orders</p>
+                  <p className="capitalize text-[#746773]">
+                    {c.type} • {c.ordersCount} {t('orders', 'ஆர்டர்கள்')}
+                  </p>
                 </div>
                 <span className="font-bold text-[#8E2485]">{formatCurrency(c.revenue)}</span>
               </div>
@@ -458,7 +482,11 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
         <Card>
           <CardHeader
             title="Operational Risks & Shortages"
-            subtitle={`Pending Order Value: ${formatCurrency(operations.pendingOrderValue)}`}
+            subtitle={
+              isTa
+                ? `நிலுவை ஆர்டர் மதிப்பு: ${formatCurrency(operations.pendingOrderValue)}`
+                : `Pending Order Value: ${formatCurrency(operations.pendingOrderValue)}`
+            }
           />
           <CardBody className="space-y-2 text-xs">
             {operations.atRiskOrders.map((o: any) => (
@@ -470,7 +498,10 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
                 <div>
                   <p className="font-semibold text-[#2A1F29]">{o.orderNumber}</p>
                   <p className="text-[#746773]">
-                    {o.daysLeft <= 0 ? `${Math.abs(o.daysLeft)}d overdue` : `${o.daysLeft}d left`} • {o.completionPct}% done
+                    {o.daysLeft <= 0
+                      ? `${Math.abs(o.daysLeft)}${isTa ? 'நா தாமதம்' : 'd overdue'}`
+                      : `${o.daysLeft}${isTa ? 'நா மீதம்' : 'd left'}`}{' '}
+                    • {o.completionPct}% {isTa ? 'முடிவு' : 'done'}
                   </p>
                 </div>
                 <StatusBadge status={o.materialStatus === 'shortage' ? 'shortage' : 'pending'} label="At Risk" />

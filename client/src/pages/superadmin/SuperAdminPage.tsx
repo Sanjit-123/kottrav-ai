@@ -11,10 +11,12 @@ import { StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatCurrency } from '../../utils/format';
+import { useLanguage } from '../../utils/i18n';
 
 export const SuperAdminPage: React.FC = () => {
   const { user } = useAuth();
   const { notify } = useToast();
+  const { t, isTa } = useLanguage();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -59,9 +61,9 @@ export const SuperAdminPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-[#2A1F29]">Platform Super Admin Console</h1>
+        <h1 className="text-xl font-bold text-[#2A1F29]">{t('Platform Super Admin Console')}</h1>
         <p className="text-xs text-[#746773]">
-          Monitor registered manufacturing organizations, cluster performance, and subscriptions.
+          {t('Monitor registered manufacturing organizations, cluster performance, and subscriptions.')}
         </p>
       </div>
 
@@ -69,13 +71,21 @@ export const SuperAdminPage: React.FC = () => {
         <KPICard
           title="Registered Organizations"
           value={summary.totalOrganizations}
-          subtitle={`${summary.approvedOrganizations} active / ${summary.suspendedOrganizations} suspended`}
+          subtitle={
+            isTa
+              ? `${summary.approvedOrganizations} செயல் / ${summary.suspendedOrganizations} இடைநிறுத்தம்`
+              : `${summary.approvedOrganizations} active / ${summary.suspendedOrganizations} suspended`
+          }
           icon={<Building2 className="h-5 w-5" />}
         />
         <KPICard
           title="Platform Artisans"
           value={summary.totalArtisans}
-          subtitle={`${summary.totalUsers} total platform accounts`}
+          subtitle={
+            isTa
+              ? `மொத்த தள கணக்குகள்: ${summary.totalUsers}`
+              : `${summary.totalUsers} total platform accounts`
+          }
           icon={<Users className="h-5 w-5" />}
         />
         <KPICard

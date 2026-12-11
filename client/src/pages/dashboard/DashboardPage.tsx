@@ -43,7 +43,7 @@ const COLORS = ['#8E2485', '#B07D4F', '#D99126', '#C94D4D'];
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { notify } = useToast();
-  const { t } = useLanguage();
+  const { t, isTa } = useLanguage();
   const isAuthorized = Boolean(user && ['owner', 'super_admin'].includes(user.role));
   const hasTenant = user?.role !== 'super_admin' || Boolean(getSelectedTenantId());
 
@@ -297,8 +297,8 @@ export const DashboardPage: React.FC = () => {
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#746773' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#746773' }} />
                 <Tooltip />
-                <Bar dataKey="bulk" name="Bulk Orders" fill="#8E2485" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="individual" name="Individual Orders" fill="#B07D4F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="bulk" name={t('Bulk Orders')} fill="#8E2485" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="individual" name={t('Individual Orders')} fill="#B07D4F" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -331,7 +331,7 @@ export const DashboardPage: React.FC = () => {
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: COLORS[idx % COLORS.length] }}
                   />
-                  {entry.name}: <strong className="text-[#2A1F29]">{entry.value}</strong>
+                  {t(entry.name)}: <strong className="text-[#2A1F29]">{entry.value}</strong>
                 </span>
               ))}
             </div>
@@ -344,11 +344,15 @@ export const DashboardPage: React.FC = () => {
         <Card>
           <CardHeader
             title="Production & Deadlines"
-            subtitle={`${productionAnalytics.activeBatches} active • ${productionAnalytics.delayedBatches} delayed`}
+            subtitle={
+              isTa
+                ? `${productionAnalytics.activeBatches} செயல் • ${productionAnalytics.delayedBatches} தாமதம்`
+                : `${productionAnalytics.activeBatches} active • ${productionAnalytics.delayedBatches} delayed`
+            }
           />
           <CardBody className="space-y-3">
             {productionAnalytics.upcomingDeadlines.length === 0 ? (
-              <p className="text-xs text-[#746773]">No upcoming active deadlines.</p>
+              <p className="text-xs text-[#746773]">{t('No upcoming active deadlines.')}</p>
             ) : (
               productionAnalytics.upcomingDeadlines.map((d: any) => (
                 <Link
@@ -362,8 +366,8 @@ export const DashboardPage: React.FC = () => {
                   </div>
                   <p className="mt-1 text-xs text-[#746773]">{d.customerName}</p>
                   <div className="mt-2 flex items-center justify-between text-[11px] text-[#746773]">
-                    <span>Due {formatDate(d.deadline)}</span>
-                    <span className="font-medium text-[#8E2485]">{d.progressPct}% produced</span>
+                    <span>{t('Due', 'கெடு')} {formatDate(d.deadline)}</span>
+                    <span className="font-medium text-[#8E2485]">{d.progressPct}% {t('produced', 'உற்பத்தி')}</span>
                   </div>
                 </Link>
               ))
@@ -374,12 +378,16 @@ export const DashboardPage: React.FC = () => {
         <Card>
           <CardHeader
             title="Inventory Alerts"
-            subtitle={`${inventoryAlerts.lowStockCount} low • ${inventoryAlerts.outOfStockCount} out • ${inventoryAlerts.pendingProcurementCount} POs`}
+            subtitle={
+              isTa
+                ? `${inventoryAlerts.lowStockCount} குறைவு • ${inventoryAlerts.outOfStockCount} தீர்ந்தது • ${inventoryAlerts.pendingProcurementCount} கொள்முதல்`
+                : `${inventoryAlerts.lowStockCount} low • ${inventoryAlerts.outOfStockCount} out • ${inventoryAlerts.pendingProcurementCount} POs`
+            }
           />
           <CardBody className="space-y-2.5">
             {inventoryAlerts.lowMaterials.length === 0 ? (
               <div className="rounded-lg bg-[#E9F5EE] p-3 text-xs text-[#249A57]">
-                All raw materials are currently above minimum stock levels.
+                {t('All raw materials are currently above minimum stock levels.')}
               </div>
             ) : (
               inventoryAlerts.lowMaterials.map((m: any) => (
@@ -390,7 +398,7 @@ export const DashboardPage: React.FC = () => {
                   <div>
                     <p className="text-xs font-semibold text-[#2A1F29]">{m.name}</p>
                     <p className="text-[11px] text-[#746773]">
-                      Min: {m.minimumStockLevel} {m.unit}
+                      {t('Min:', 'குறைந்தபட்சம்:')} {m.minimumStockLevel} {m.unit}
                     </p>
                   </div>
                   <span className="text-xs font-bold text-[#C94D4D]">
@@ -403,7 +411,7 @@ export const DashboardPage: React.FC = () => {
               to="/inventory/procurement"
               className="block text-center text-xs font-medium text-[#8E2485] hover:underline pt-1"
             >
-              Open Procurement & Purchase Requests →
+              {t('Open Procurement & Purchase Requests →')}
             </Link>
           </CardBody>
         </Card>
@@ -411,7 +419,11 @@ export const DashboardPage: React.FC = () => {
         <Card>
           <CardHeader
             title="Artisan Cluster Overview"
-            subtitle={`Avg Rating: ${artisanOverview.averageRating}/100`}
+            subtitle={
+              isTa
+                ? `சராசரி மதிப்பீடு: ${artisanOverview.averageRating}/100`
+                : `Avg Rating: ${artisanOverview.averageRating}/100`
+            }
           />
           <CardBody className="space-y-2.5">
             {artisanOverview.topPerformers.map((a: any) => (
@@ -423,7 +435,7 @@ export const DashboardPage: React.FC = () => {
                 <div>
                   <p className="text-xs font-semibold text-[#2A1F29]">{a.name}</p>
                   <p className="text-[11px] text-[#746773]">
-                    {a.clusterName} • Cap: {Math.max(0, a.maxCapacity - a.currentCommittedLoad)}/{a.maxCapacity}
+                    {a.clusterName} • {t('Cap:', 'திறன்:')} {Math.max(0, a.maxCapacity - a.currentCommittedLoad)}/{a.maxCapacity}
                   </p>
                 </div>
                 <span className="rounded-full bg-[#F7EDF6] px-2.5 py-1 text-xs font-bold text-[#8E2485]">
@@ -443,7 +455,7 @@ export const DashboardPage: React.FC = () => {
             subtitle="Rule-based & live telemetry recommendations"
             action={
               <Link to="/ai-intelligence" className="text-xs font-medium text-[#8E2485] hover:underline">
-                Open AI Centre
+                {t('Open AI Centre')}
               </Link>
             }
           />
@@ -455,7 +467,7 @@ export const DashboardPage: React.FC = () => {
                 className="block rounded-lg border border-[#EAE1E8] p-3 hover:bg-[#FAF7F2]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#8E2485]">{insight.category}</span>
+                  <span className="text-xs font-semibold text-[#8E2485]">{t(insight.category)}</span>
                   <StatusBadge status={insight.severity === 'danger' ? 'shortage' : insight.severity === 'warning' ? 'pending' : 'confirmed'} label={insight.severity} />
                 </div>
                 <p className="mt-1 text-xs text-[#2A1F29]">{insight.message}</p>
@@ -468,7 +480,7 @@ export const DashboardPage: React.FC = () => {
           <CardHeader title="Recent Activities" subtitle="Audited ERP events" />
           <CardBody className="space-y-2.5">
             {recentActivities.length === 0 ? (
-              <p className="text-xs text-[#746773]">No recent audit activity recorded.</p>
+              <p className="text-xs text-[#746773]">{t('No recent audit activity recorded.')}</p>
             ) : (
               recentActivities.slice(0, 6).map((log: any) => (
                 <div key={log._id} className="flex items-start gap-2.5 border-b border-[#EAE1E8] pb-2.5 last:border-0 last:pb-0">

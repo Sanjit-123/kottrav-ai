@@ -14,11 +14,13 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatDate, formatNumber } from '../../utils/format';
+import { useLanguage } from '../../utils/i18n';
 
 export const BulkOrderAllocationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialOrderId = searchParams.get('orderId') || '';
   const { notify } = useToast();
+  const { isTa } = useLanguage();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -168,7 +170,11 @@ export const BulkOrderAllocationPage: React.FC = () => {
             <KPICard
               title="Eligible Artisans"
               value={preview.eligibleArtisanCount}
-              subtitle={`${preview.excludedArtisans?.length || 0} excluded by skill/status`}
+              subtitle={
+                isTa
+                  ? `${preview.excludedArtisans?.length || 0} பேர் திறன்/நிலையால் விலக்கப்பட்டது`
+                  : `${preview.excludedArtisans?.length || 0} excluded by skill/status`
+              }
             />
             <KPICard
               title="Average Artisan Rating"
@@ -181,7 +187,9 @@ export const BulkOrderAllocationPage: React.FC = () => {
               subtitle={
                 preview.capacitySufficient
                   ? 'Capacity sufficient'
-                  : `Shortfall: ${formatNumber(preview.capacityShortfall)}`
+                  : isTa
+                    ? `பற்றாக்குறை: ${formatNumber(preview.capacityShortfall)}`
+                    : `Shortfall: ${formatNumber(preview.capacityShortfall)}`
               }
               accent={preview.capacitySufficient ? 'primary' : 'danger'}
             />
@@ -336,6 +344,7 @@ export const BulkOrderAllocationPage: React.FC = () => {
 export const ProductionOverviewPage: React.FC<{ section?: string }> = () => {
   const { user } = useAuth();
   const { notify } = useToast();
+  const { t, isTa } = useLanguage();
   const qc = useQueryClient();
   const canManageMaterials = Boolean(
     user && ['owner', 'supervisor', 'super_admin'].includes(user.role)
@@ -509,10 +518,13 @@ export const ProductionOverviewPage: React.FC<{ section?: string }> = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif-brand text-2xl font-semibold tracking-[-0.01em] text-[#2A1F29]">
-            Production & Batch Tracking
+            {t('Production & Batch Tracking', 'உற்பத்தி & தொகுதி கண்காணிப்பு')}
           </h1>
           <p className="mt-0.5 text-xs text-[#746773]">
-            Monitor active batch progress, supervisor verifications, delays, and material consumption.
+            {t(
+              'Monitor active batch progress, supervisor verifications, delays, and material consumption.',
+              'செயலில் உள்ள தொகுதி முன்னேற்றம், சரிபார்ப்புகள், தாமதங்கள் & மூலப்பொருள் பயன்பாட்டைக் கண்காணிக்கவும்.'
+            )}
           </p>
         </div>
       </div>
@@ -523,8 +535,12 @@ export const ProductionOverviewPage: React.FC<{ section?: string }> = () => {
         <KPICard title="Delayed Jobs" value={summary.delayedJobs} accent={summary.delayedJobs > 0 ? 'danger' : 'primary'} />
         <KPICard
           title="Cluster Capacity"
-          value={`${formatNumber(summary.availableCapacity)} avail`}
-          subtitle={`${formatNumber(summary.committedCapacity)} / ${formatNumber(summary.totalCapacity)} committed`}
+          value={`${formatNumber(summary.availableCapacity)} ${isTa ? 'கிடைக்கும்' : 'avail'}`}
+          subtitle={
+            isTa
+              ? `${formatNumber(summary.committedCapacity)} / ${formatNumber(summary.totalCapacity)} ஒதுக்கீடு`
+              : `${formatNumber(summary.committedCapacity)} / ${formatNumber(summary.totalCapacity)} committed`
+          }
         />
       </div>
 

@@ -10,9 +10,11 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatCurrency, formatDate } from '../../utils/format';
+import { useLanguage } from '../../utils/i18n';
 
 export const FinancePage: React.FC<{ section?: string }> = ({ section = 'overview' }) => {
   const { notify } = useToast();
+  const { t, isTa } = useLanguage();
   const qc = useQueryClient();
   const [artisanPayOpen, setArtisanPayOpen] = useState(false);
   const [custPayOpen, setCustPayOpen] = useState(false);
@@ -131,20 +133,23 @@ export const FinancePage: React.FC<{ section?: string }> = ({ section = 'overvie
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#2A1F29]">Finance & Payment Management</h1>
+          <h1 className="text-xl font-bold text-[#2A1F29]">{t('Financial Management')}</h1>
           <p className="text-xs text-[#746773]">
-            Verified artisan payouts, customer settlements, invoices, and procurement expenses.
+            {t(
+              'Verified artisan payouts, customer settlements, invoices, and procurement expenses.',
+              'சரிபார்க்கப்பட்ட கைவினைஞர் ஊதியங்கள், வாடிக்கையாளர் வசூல், விலைப்பட்டியல்கள் & செலவுகள்.'
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setExpenseOpen(true)}>
-            + Log Expense
+            {t('+ Log Expense', '+ செலவு பதிவு')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setCustPayOpen(true)}>
-            + Customer Payment
+            {t('+ Customer Payment', '+ வாடிக்கையாளர் கட்டணம்')}
           </Button>
           <Button size="sm" disabled={verifiedBatches.length === 0} onClick={() => setArtisanPayOpen(true)}>
-            <Plus className="h-4 w-4" /> Pay Artisan (Verified)
+            <Plus className="h-4 w-4" /> {t('Pay Artisan (Verified)', 'ஊதியம் செலுத்து (சரிபார்த்தது)')}
           </Button>
         </div>
       </div>
@@ -153,14 +158,22 @@ export const FinancePage: React.FC<{ section?: string }> = ({ section = 'overvie
         <KPICard
           title="Total Order Revenue"
           value={formatCurrency(summary.totalRevenue)}
-          subtitle={`Received: ${formatCurrency(summary.receivedCustomerPayments)}`}
+          subtitle={
+            isTa
+              ? `பெற்றது: ${formatCurrency(summary.receivedCustomerPayments)}`
+              : `Received: ${formatCurrency(summary.receivedCustomerPayments)}`
+          }
           icon={<IndianRupee className="h-5 w-5" />}
           accent="success"
         />
         <KPICard
           title="Artisan Wages Paid"
           value={formatCurrency(summary.artisanWagesPaid)}
-          subtitle={`Pending: ${formatCurrency(summary.artisanWagesPending)}`}
+          subtitle={
+            isTa
+              ? `நிலுவை: ${formatCurrency(summary.artisanWagesPending)}`
+              : `Pending: ${formatCurrency(summary.artisanWagesPending)}`
+          }
         />
         <KPICard
           title="Outstanding Invoices"
@@ -170,7 +183,11 @@ export const FinancePage: React.FC<{ section?: string }> = ({ section = 'overvie
         <KPICard
           title="Net Contribution"
           value={formatCurrency(summary.netContribution)}
-          subtitle={`Expenses: ${formatCurrency(summary.totalExpenses)}`}
+          subtitle={
+            isTa
+              ? `செலவுகள்: ${formatCurrency(summary.totalExpenses)}`
+              : `Expenses: ${formatCurrency(summary.totalExpenses)}`
+          }
           accent="primary"
         />
       </div>

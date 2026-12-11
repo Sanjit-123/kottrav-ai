@@ -6,6 +6,7 @@ import { KottravMascot } from './KottravMascot';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiFetch } from '../../services/api';
+import { translatePhrase } from '../../utils/i18n';
 
 interface ReminderItem {
   id: string;
@@ -298,7 +299,7 @@ export const AnimatedChatbot: React.FC = () => {
                     {isTa ? 'கொற்றவ் AI உதவியாளர்' : 'Kottrav.ai Assistant'}
                   </p>
                   <p className="text-[10px] text-white/80 capitalize">
-                    {isTa ? `${user.role.replace('_', ' ')} • நேரடி ERP தரவு` : `${user.role.replace('_', ' ')} • Live ERP Data`}
+                    {isTa ? `${translatePhrase(user.role, 'ta')} • நேரடி ERP தரவு` : `${user.role.replace('_', ' ')} • Live ERP Data`}
                   </p>
                 </div>
               </div>

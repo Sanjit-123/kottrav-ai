@@ -24,7 +24,7 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 export const AnalyticsPage: React.FC = () => {
   const { user } = useAuth();
   const { notify } = useToast();
-  const { t } = useLanguage();
+  const { t, isTa } = useLanguage();
   const canExportRevenue = Boolean(user && ['owner', 'super_admin'].includes(user.role));
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -74,11 +74,21 @@ export const AnalyticsPage: React.FC = () => {
               <Download className="h-3.5 w-3.5" /> {t('Export Revenue Report', 'வருவாய் அறிக்கை ஏற்றுமதி')}
             </Button>
           )}
-          {['orders', 'artisans', 'inventory', ...(canExportRevenue ? ['payments'] : [])].map((ds) => (
-            <Button key={ds} size="sm" variant="outline" onClick={() => handleExport(ds)}>
-              <Download className="h-3.5 w-3.5" /> {ds.toUpperCase()} CSV
-            </Button>
-          ))}
+          {['orders', 'artisans', 'inventory', ...(canExportRevenue ? ['payments'] : [])].map((ds) => {
+            const dsTa =
+              ds === 'orders'
+                ? 'ஆர்டர்கள்'
+                : ds === 'artisans'
+                  ? 'கைவினைஞர்கள்'
+                  : ds === 'inventory'
+                    ? 'சரக்கு'
+                    : 'கட்டணங்கள்';
+            return (
+              <Button key={ds} size="sm" variant="outline" onClick={() => handleExport(ds)}>
+                <Download className="h-3.5 w-3.5" /> {isTa ? `${dsTa} CSV` : `${ds.toUpperCase()} CSV`}
+              </Button>
+            );
+          })}
           <Button size="sm" variant="outline" onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" /> {t('Print Report')}
           </Button>
@@ -89,15 +99,19 @@ export const AnalyticsPage: React.FC = () => {
         <KPICard
           title="Order Completion Rate"
           value={`${orders.completionRate}%`}
-          badge={`${orders.bulkOrders} Bulk`}
-          subtitle={`${orders.totalOrders} total • ${orders.delayedOrders} delayed`}
+          badge={`${orders.bulkOrders} ${t('Bulk')}`}
+          subtitle={
+            isTa
+              ? `மொத்தம் ${orders.totalOrders} • தாமதம் ${orders.delayedOrders}`
+              : `${orders.totalOrders} total • ${orders.delayedOrders} delayed`
+          }
           icon={<CheckCircle2 />}
         />
         <KPICard
           title="Batch Completion Rate"
           value={`${production.batchCompletionRate}%`}
-          badge={`${production.qualityAcceptanceRate}% QA`}
-          subtitle={`${formatNumber(production.totalVolumeProduced)} / ${formatNumber(production.totalVolumeAllocated)} units`}
+          badge={`${production.qualityAcceptanceRate}% ${isTa ? 'தரம்' : 'QA'}`}
+          subtitle={`${formatNumber(production.totalVolumeProduced)} / ${formatNumber(production.totalVolumeAllocated)} ${t('units', 'அலகுகள்')}`}
           accent="success"
           icon={<Factory />}
         />
@@ -105,14 +119,22 @@ export const AnalyticsPage: React.FC = () => {
           title="Capacity Utilization"
           value={`${production.capacityUtilization}%`}
           badge="Active Load"
-          subtitle={`Quality Pass Rate: ${production.qualityAcceptanceRate}%`}
+          subtitle={
+            isTa
+              ? `தர தேர்ச்சி விகிதம்: ${production.qualityAcceptanceRate}%`
+              : `Quality Pass Rate: ${production.qualityAcceptanceRate}%`
+          }
           icon={<ShieldCheck />}
         />
         <KPICard
           title="Gross Contribution"
           value={formatCurrency(financial.grossContribution)}
-          badge={`${financial.grossMarginPct ?? 0}% Margin`}
-          subtitle={`Revenue: ${formatCurrency(financial.revenue)} • Collected: ${formatCurrency(financial.collectedCash ?? 0)}`}
+          badge={`${financial.grossMarginPct ?? 0}% ${t('margin', 'வரம்பு')}`}
+          subtitle={
+            isTa
+              ? `வருவாய்: ${formatCurrency(financial.revenue)} • வசூல்: ${formatCurrency(financial.collectedCash ?? 0)}`
+              : `Revenue: ${formatCurrency(financial.revenue)} • Collected: ${formatCurrency(financial.collectedCash ?? 0)}`
+          }
           accent="success"
           icon={<IndianRupee />}
         />
@@ -169,8 +191,8 @@ export const AnalyticsPage: React.FC = () => {
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#746773' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#746773' }} />
                 <Tooltip formatter={(val: any) => formatCurrency(Number(val))} />
-                <Bar dataKey="bulkRevenue" name="Bulk B2B Revenue" fill="#8E2485" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="individualRevenue" name="Individual Revenue" fill="#B07D4F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="bulkRevenue" name={t('Bulk B2B Revenue')} fill="#8E2485" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="individualRevenue" name={t('Individual Revenue')} fill="#B07D4F" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -287,8 +309,8 @@ export const AnalyticsPage: React.FC = () => {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#746773' }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#746773' }} />
                 <Tooltip />
-                <Bar dataKey="currentRating" name="Overall Rating" fill="#8E2485" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="qualityScore" name="Quality" fill="#B07D4F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="currentRating" name={t('Overall Rating')} fill="#8E2485" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="qualityScore" name={t('Quality')} fill="#B07D4F" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>

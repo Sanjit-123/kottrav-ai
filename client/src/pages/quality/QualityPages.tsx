@@ -144,10 +144,29 @@ export const QualityControlPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard title="Total Inspected" value={formatNumber(summary.totalInspected)} />
-        <KPICard title="Approved Units" value={formatNumber(summary.totalApproved)} accent="success" />
-        <KPICard title="Rejected Units" value={formatNumber(summary.totalRejected)} accent="danger" />
-        <KPICard title="Acceptance Rate" value={`${summary.overallAcceptanceRate}%`} accent="primary" />
+        <KPICard
+          title="Total Inspected"
+          value={formatNumber(summary.totalInspected)}
+          subtitle={t('Verified batch QA count', 'சரிபார்க்கப்பட்ட தொகுதி ஆய்வுகள்')}
+        />
+        <KPICard
+          title="Approved Units"
+          value={formatNumber(summary.totalApproved)}
+          subtitle={t('Cleared for dispatch', 'அனுப்புவதற்கு அனுமதித்தது')}
+          accent="success"
+        />
+        <KPICard
+          title="Rejected Units"
+          value={formatNumber(summary.totalRejected)}
+          subtitle={t('Flagged for rework', 'மீள்வேலைக்கு குறிக்கப்பட்டது')}
+          accent="danger"
+        />
+        <KPICard
+          title="Acceptance Rate"
+          value={`${summary.overallAcceptanceRate}%`}
+          subtitle={t('First-pass quality yield', 'முதல் கட்ட தர விகிதம்')}
+          accent="primary"
+        />
       </div>
 
       <Card>
