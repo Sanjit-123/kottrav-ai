@@ -9,19 +9,28 @@ import { errorHandler } from './middleware/errorHandler';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = new Set(
+    [
+      env.clientUrl,
+      env.storefrontUrl,
+      ...env.corsOrigins,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://localhost:5174',
+      'http://127.0.0.1:5174',
+    ].filter(Boolean)
+  );
+
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
-      origin:
-        env.clientUrl === '*'
-          ? true
-          : [
-              env.clientUrl,
-              'http://localhost:5173',
-              'http://127.0.0.1:5173',
-              'http://localhost:5174',
-              'http://127.0.0.1:5174',
-            ],
+      origin: (origin, cb) => {
+        if (!origin || env.clientUrl === '*' || allowedOrigins.has(origin) || origin.endsWith('.vercel.app')) {
+          cb(null, true);
+          return;
+        }
+        cb(new Error('Origin not allowed by CORS'));
+      },
       credentials: true,
     })
   );

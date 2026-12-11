@@ -3,12 +3,15 @@ import path from 'path';
 import multer from 'multer';
 import { env } from '../config/env';
 
-if (!fs.existsSync(env.uploadDir)) {
-  fs.mkdirSync(env.uploadDir, { recursive: true });
-}
-
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
+    try {
+      if (!fs.existsSync(env.uploadDir)) {
+        fs.mkdirSync(env.uploadDir, { recursive: true });
+      }
+    } catch {
+      // Ignore if ephemeral directory already handled by runtime
+    }
     cb(null, env.uploadDir);
   },
   filename: (_req, file, cb) => {

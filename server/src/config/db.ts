@@ -1,61 +1,78 @@
 import mongoose from 'mongoose';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import fs from 'fs';
 import path from 'path';
 import { env } from './env';
 
-let replSet: MongoMemoryReplSet | null = null;
+let replSet: any = null;
 let transactionsSupported = false;
+let connectPromise: Promise<void> | null = null;
 
 export function isTransactionSupported(): boolean {
   return transactionsSupported;
 }
 
 export async function connectDatabase(): Promise<void> {
-  mongoose.set('strictQuery', true);
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+  if (connectPromise) {
+    return connectPromise;
+  }
 
-  if (process.env.FORCE_IN_MEMORY_DB !== 'true') {
-    try {
-      await mongoose.connect(env.mongodbUri, {
-        serverSelectionTimeoutMS: 2500,
-      });
-      const admin = mongoose.connection.db?.admin();
-      const hello = await admin?.command({ hello: 1 }).catch(() => null);
-      transactionsSupported = Boolean(hello?.setName);
-      console.log(`Connected to MongoDB at ${env.mongodbUri} (transactions: ${transactionsSupported})`);
-      return;
-    } catch (err) {
-      if (!env.useInMemoryDbFallback) {
-        throw err;
+  connectPromise = (async () => {
+    mongoose.set('strictQuery', true);
+
+    if (process.env.FORCE_IN_MEMORY_DB !== 'true') {
+      try {
+        await mongoose.connect(env.mongodbUri, {
+          serverSelectionTimeoutMS: env.isVercel ? 6000 : 2500,
+        });
+        const admin = mongoose.connection.db?.admin();
+        const hello = await admin?.command({ hello: 1 }).catch(() => null);
+        transactionsSupported = Boolean(hello?.setName);
+        console.log(`Connected to MongoDB at ${env.mongodbUri} (transactions: ${transactionsSupported})`);
+        return;
+      } catch (err) {
+        if (!env.useInMemoryDbFallback) {
+          connectPromise = null;
+          throw new Error(
+            `MongoDB connection failed. Configure MONGODB_URI in environment variables. (${(err as Error).message})`
+          );
+        }
+        console.warn('Local MongoDB not reachable, starting embedded MongoMemoryReplSet...');
       }
-      console.warn('Local MongoDB not reachable, starting embedded MongoMemoryReplSet...');
     }
-  }
 
-  const dbPath =
-    process.env.NODE_ENV === 'test'
-      ? undefined
-      : path.resolve(__dirname, '../../.data/mongodb-repl');
+    const { MongoMemoryReplSet } = await import('mongodb-memory-server');
 
-  if (dbPath && !fs.existsSync(dbPath)) {
-    fs.mkdirSync(dbPath, { recursive: true });
-  }
+    const dbPath =
+      process.env.NODE_ENV === 'test' || env.isVercel
+        ? undefined
+        : path.resolve(__dirname, '../../.data/mongodb-repl');
 
-  replSet = await MongoMemoryReplSet.create({
-    replSet: {
-      count: 1,
-      storageEngine: 'wiredTiger',
-      ...(dbPath ? { dbPath } : {}),
-    },
-  });
+    if (dbPath && !fs.existsSync(dbPath)) {
+      fs.mkdirSync(dbPath, { recursive: true });
+    }
 
-  const uri = replSet.getUri('kottrav_ai');
-  await mongoose.connect(uri);
-  transactionsSupported = true;
-  console.log(`Connected to embedded MongoMemoryReplSet (${uri})`);
+    replSet = await MongoMemoryReplSet.create({
+      replSet: {
+        count: 1,
+        storageEngine: 'wiredTiger',
+        ...(dbPath ? { dbPath } : {}),
+      },
+    });
+
+    const uri = replSet.getUri('kottrav_ai');
+    await mongoose.connect(uri);
+    transactionsSupported = true;
+    console.log(`Connected to embedded MongoMemoryReplSet (${uri})`);
+  })();
+
+  return connectPromise;
 }
 
 export async function disconnectDatabase(): Promise<void> {
+  connectPromise = null;
   await mongoose.disconnect();
   if (replSet) {
     await replSet.stop();
