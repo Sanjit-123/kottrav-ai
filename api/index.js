@@ -1,5 +1,6 @@
 const { createApp } = require('../server/dist/app');
 const { connectDatabase } = require('../server/dist/config/db');
+const { runWithDeterministicSeedIds } = require('../server/dist/config/pureJsMongoose');
 const { ensureAnalyticsSeedAccounts, seedIfEmpty } = require('../server/dist/seed/seedData');
 
 let appInstance = null;
@@ -10,8 +11,10 @@ async function ensureReady() {
   if (!bootstrapPromise) {
     bootstrapPromise = (async () => {
       await connectDatabase();
-      await seedIfEmpty();
-      await ensureAnalyticsSeedAccounts();
+      await runWithDeterministicSeedIds(async () => {
+        await seedIfEmpty();
+        await ensureAnalyticsSeedAccounts();
+      });
       appInstance = createApp();
       return appInstance;
     })().catch((err) => {

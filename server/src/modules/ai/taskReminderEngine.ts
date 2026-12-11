@@ -58,10 +58,13 @@ export async function getTaskRemindersForUser(
     for (const w of pendingWorkMonitoring.items) {
       if (w.monitoringStatus === 'Completed') continue;
 
-      const dueStr = new Date(w.expectedCompletionDate).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-      });
+      const dueStr = new Date(w.expectedCompletionDate).toLocaleDateString(
+        isTa ? 'ta-IN' : 'en-IN',
+        {
+          day: 'numeric',
+          month: 'short',
+        }
+      );
 
       if (w.monitoringStatus === 'Delayed') {
         reminders.push({

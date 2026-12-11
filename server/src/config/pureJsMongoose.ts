@@ -25,7 +25,20 @@ const memoryModels = new Map<string, any>();
 
 let installed = false;
 let loadedFromDisk = false;
+let deterministicSeedCounter: number | null = null;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+
+export async function runWithDeterministicSeedIds<T>(fn: () => Promise<T>): Promise<T> {
+  if (!shouldUsePureJsDb()) {
+    return fn();
+  }
+  deterministicSeedCounter = 1;
+  try {
+    return await fn();
+  } finally {
+    deterministicSeedCounter = null;
+  }
+}
 
 export function shouldUsePureJsDb(): boolean {
   if (process.env.USE_PURE_JS_DB === 'true') return true;
@@ -38,7 +51,7 @@ export function shouldUsePureJsDb(): boolean {
 function getPersistencePath(): string | null {
   if (process.env.NODE_ENV === 'test') return null;
   if (process.env.PURE_JS_DB_PATH) return process.env.PURE_JS_DB_PATH;
-  if (process.env.VERCEL) return '/tmp/kottrav-purejs-db-v1.json';
+  if (process.env.VERCEL) return '/tmp/kottrav-purejs-db-v2.json';
   return path.resolve(__dirname, '../../.data/kottrav-purejs-db.json');
 }
 
@@ -227,6 +240,9 @@ function materializeDoc(modelName: string, rawInput: AnyObj, isNew: boolean): An
   }
 
   const cleaned = stripPopulatedRefs(modelName, rawInput);
+  if (isNew && !cleaned._id && deterministicSeedCounter !== null) {
+    cleaned._id = `6700000000000000${(deterministicSeedCounter++).toString(16).padStart(8, '0')}`;
+  }
   const tempDoc = new meta.realModel(cleaned);
   const valErr = tempDoc.validateSync();
   if (valErr) {

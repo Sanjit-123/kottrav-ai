@@ -52,9 +52,9 @@ function getQuickPrompts(role: string, isTa: boolean): string[] {
     return isTa
       ? [
           'பணி நினைவூட்டல்களைக் காட்டு',
-          'Which work is delayed or pending?',
-          'Who are the top artisans?',
-          'What is the quality pass rate?',
+          'எந்தப் பணிகள் தாமதமாக அல்லது நிலுவையில் உள்ளன?',
+          'சிறந்த கைவினைஞர்கள் யார்?',
+          'தர தேர்ச்சி விகிதம் என்ன?',
         ]
       : [
           'Show task reminders',
@@ -298,7 +298,7 @@ export const AnimatedChatbot: React.FC = () => {
                     {isTa ? 'கொற்றவ் AI உதவியாளர்' : 'Kottrav.ai Assistant'}
                   </p>
                   <p className="text-[10px] text-white/80 capitalize">
-                    {user.role.replace('_', ' ')} • Live ERP Data
+                    {isTa ? `${user.role.replace('_', ' ')} • நேரடி ERP தரவு` : `${user.role.replace('_', ' ')} • Live ERP Data`}
                   </p>
                 </div>
               </div>
@@ -358,7 +358,13 @@ export const AnimatedChatbot: React.FC = () => {
                     onClick={() => sendReminderMut.mutate({ sendAllPending: true })}
                     className="shrink-0 rounded-full bg-[#8E2485] px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-[#731B6B] disabled:opacity-50"
                   >
-                    {sendReminderMut.isPending ? 'Sending...' : 'Remind All'}
+                    {sendReminderMut.isPending
+                      ? isTa
+                        ? 'அனுப்புகிறது...'
+                        : 'Sending...'
+                      : isTa
+                        ? 'அனைவருக்கும் நினைவூட்டு'
+                        : 'Remind All'}
                   </button>
                 ) : (
                   <button
@@ -443,7 +449,7 @@ export const AnimatedChatbot: React.FC = () => {
                                     onClick={() => sendReminderMut.mutate({ batchId: r.batchId })}
                                     className="rounded bg-[#8E2485] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#731B6B]"
                                   >
-                                    Send Reminder
+                                    {isTa ? 'நினைவூட்டல் அனுப்பு' : 'Send Reminder'}
                                   </button>
                                 ) : (
                                   <button
@@ -468,8 +474,12 @@ export const AnimatedChatbot: React.FC = () => {
                               className="w-full rounded-md bg-[#8E2485] py-1.5 text-[11px] font-semibold text-white hover:bg-[#731B6B] disabled:opacity-50"
                             >
                               {sendReminderMut.isPending
-                                ? 'Sending Reminders...'
-                                : 'Send AI Reminders to Pending Artisans'}
+                                ? isTa
+                                  ? 'நினைவூட்டல்கள் அனுப்பப்படுகின்றன...'
+                                  : 'Sending Reminders...'
+                                : isTa
+                                  ? 'நிலுவை கைவினைஞர்களுக்கு AI நினைவூட்டல் அனுப்பு'
+                                  : 'Send AI Reminders to Pending Artisans'}
                             </button>
                           )}
                         </div>

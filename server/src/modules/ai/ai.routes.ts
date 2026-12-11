@@ -145,19 +145,28 @@ router.post('/chat', authenticate, async (req, res, next) => {
               ? `${scope.allowedClusters.join(', ')} பகுதியில் அனைத்து பணிகளும் சரியான நேரத்தில் உள்ளன.`
               : `All batches in ${scope.allowedClusters.join(', ')} are on track with no urgent reminders.`;
         metrics = [
-          { label: 'Total Alerts', value: String(rem.summary.total) },
-          { label: 'Overdue', value: String(rem.summary.overdue) },
-          { label: 'Due Soon', value: String(rem.summary.dueSoon) },
-          { label: 'To Verify', value: String(rem.summary.awaitingVerification) },
+          { label: lang === 'ta' ? 'மொத்த எச்சரிக்கைகள்' : 'Total Alerts', value: String(rem.summary.total) },
+          { label: lang === 'ta' ? 'காலதாமதம்' : 'Overdue', value: String(rem.summary.overdue) },
+          { label: lang === 'ta' ? 'கெடு நெருங்குகிறது' : 'Due Soon', value: String(rem.summary.dueSoon) },
+          { label: lang === 'ta' ? 'சரிபார்க்க' : 'To Verify', value: String(rem.summary.awaitingVerification) },
         ];
-      } else if (/\b(delay|delayed|overdue|pending|verify|verification|rework|work)\b/.test(q)) {
+      } else if (
+        /\b(delay|delayed|overdue|pending|verify|verification|rework|work)\b/.test(q) ||
+        q.includes('தாமத') ||
+        q.includes('நிலுவை') ||
+        q.includes('பணி') ||
+        q.includes('சரிபார்')
+      ) {
         const s = pendingWorkMonitoring.summary;
-        answer = `In ${scope.allowedClusters.join(', ')}, there are ${overview.pendingWork.toLocaleString('en-IN')} pending units and ${overview.delayedWork.toLocaleString('en-IN')} delayed units across ${s.delayed} delayed batch(es), ${s.awaitingVerification} awaiting verification, and ${s.reworkRequired} requiring rework.`;
+        answer =
+          lang === 'ta'
+            ? `${scope.allowedClusters.join(', ')} பகுதியில் ${overview.pendingWork.toLocaleString('en-IN')} அலகுகள் நிலுவையிலும், ${overview.delayedWork.toLocaleString('en-IN')} அலகுகள் தாமதத்திலும் உள்ளன (${s.delayed} தாமத தொகுதிகள், ${s.awaitingVerification} சரிபார்ப்பு காத்திருப்பு, ${s.reworkRequired} மீள்வேலை).`
+            : `In ${scope.allowedClusters.join(', ')}, there are ${overview.pendingWork.toLocaleString('en-IN')} pending units and ${overview.delayedWork.toLocaleString('en-IN')} delayed units across ${s.delayed} delayed batch(es), ${s.awaitingVerification} awaiting verification, and ${s.reworkRequired} requiring rework.`;
         metrics = [
-          { label: 'Pending Units', value: overview.pendingWork.toLocaleString('en-IN') },
-          { label: 'Delayed Units', value: overview.delayedWork.toLocaleString('en-IN') },
-          { label: 'Awaiting Verify', value: String(s.awaitingVerification) },
-          { label: 'Rework', value: String(s.reworkRequired) },
+          { label: lang === 'ta' ? 'நிலுவை அலகுகள்' : 'Pending Units', value: overview.pendingWork.toLocaleString('en-IN') },
+          { label: lang === 'ta' ? 'தாமத அலகுகள்' : 'Delayed Units', value: overview.delayedWork.toLocaleString('en-IN') },
+          { label: lang === 'ta' ? 'சரிபார்ப்பு' : 'Awaiting Verify', value: String(s.awaitingVerification) },
+          { label: lang === 'ta' ? 'மீள்வேலை' : 'Rework', value: String(s.reworkRequired) },
         ];
       } else if (/\b(low|productivity|efficiency|bottleneck|working|currently|attention|weak|improve)\b/.test(q)) {
         const workingCount = artisans.filter((a) => a.isActive).length;
@@ -180,38 +189,56 @@ router.post('/chat', authenticate, async (req, res, next) => {
           { label: 'Delayed Units', value: overview.delayedWork.toLocaleString('en-IN') },
           { label: 'Avg Rating', value: `${overview.averageArtisanRating}/100` },
         ];
-      } else if (/\b(artisan|rating|top|perform|score)\b/.test(q)) {
+      } else if (
+        /\b(artisan|rating|top|perform|score)\b/.test(q) ||
+        q.includes('கைவினைஞர்') ||
+        q.includes('சிறந்த') ||
+        q.includes('மதிப்பீ')
+      ) {
         const top = artisans.slice(0, 3);
         answer = top.length
-          ? `Top artisans in ${scope.allowedClusters.join(', ')}: ${top.map((a) => `${a.name} (${a.overallRating}/100, pending ${a.pendingWork})`).join('; ')}. Cluster average rating is ${overview.averageArtisanRating}/100.`
-          : 'No artisans found in your assigned cluster scope.';
+          ? lang === 'ta'
+            ? `${scope.allowedClusters.join(', ')} சிறந்த கைவினைஞர்கள்: ${top.map((a) => `${a.name} (${a.overallRating}/100, நிலுவை ${a.pendingWork})`).join('; ')}. தொகுப்பு சராசரி மதிப்பீடு: ${overview.averageArtisanRating}/100.`
+            : `Top artisans in ${scope.allowedClusters.join(', ')}: ${top.map((a) => `${a.name} (${a.overallRating}/100, pending ${a.pendingWork})`).join('; ')}. Cluster average rating is ${overview.averageArtisanRating}/100.`
+          : lang === 'ta'
+            ? 'உங்கள் தொகுப்பில் கைவினைஞர்கள் இல்லை.'
+            : 'No artisans found in your assigned cluster scope.';
         metrics = top.map((a) => ({
           label: a.name,
           value: `${a.overallRating}/100`,
         }));
-      } else if (/\b(quality|pass|reject)\b/.test(q)) {
-        answer = `Quality pass rate in ${scope.allowedClusters.join(', ')} is ${overview.qualityPassRate}% across ${overview.totalArtisans} artisans.`;
+      } else if (/\b(quality|pass|reject)\b/.test(q) || q.includes('தர') || q.includes('தேர்ச்சி')) {
+        answer =
+          lang === 'ta'
+            ? `${scope.allowedClusters.join(', ')} பகுதியில் ${overview.totalArtisans} கைவினைஞர்களின் தர தேர்ச்சி விகிதம் ${overview.qualityPassRate}% ஆகும்.`
+            : `Quality pass rate in ${scope.allowedClusters.join(', ')} is ${overview.qualityPassRate}% across ${overview.totalArtisans} artisans.`;
         metrics = [
-          { label: 'Quality Pass Rate', value: `${overview.qualityPassRate}%` },
-          { label: 'Avg Rating', value: `${overview.averageArtisanRating}/100` },
+          { label: lang === 'ta' ? 'தர தேர்ச்சி விகிதம்' : 'Quality Pass Rate', value: `${overview.qualityPassRate}%` },
+          { label: lang === 'ta' ? 'சராசரி மதிப்பீடு' : 'Avg Rating', value: `${overview.averageArtisanRating}/100` },
         ];
       } else {
-        answer = `${scopeLabel} summary: ${overview.totalArtisans} artisans (${overview.activeArtisans} available), ${overview.completedWork.toLocaleString('en-IN')} completed units, ${overview.pendingWork.toLocaleString('en-IN')} pending units, ${overview.delayedWork.toLocaleString('en-IN')} delayed units, and ${overview.qualityPassRate}% quality pass rate.`;
+        answer =
+          lang === 'ta'
+            ? `${scope.allowedClusters.join(', ')} சுருக்கம்: ${overview.totalArtisans} கைவினைஞர்கள் (${overview.activeArtisans} கிடைக்கின்றனர்), ${overview.completedWork.toLocaleString('en-IN')} முடிந்த அலகுகள், ${overview.pendingWork.toLocaleString('en-IN')} நிலுவை அலகுகள், ${overview.qualityPassRate}% தர தேர்ச்சி.`
+            : `${scopeLabel} summary: ${overview.totalArtisans} artisans (${overview.activeArtisans} available), ${overview.completedWork.toLocaleString('en-IN')} completed units, ${overview.pendingWork.toLocaleString('en-IN')} pending units, ${overview.delayedWork.toLocaleString('en-IN')} delayed units, and ${overview.qualityPassRate}% quality pass rate.`;
         metrics = [
-          { label: 'Artisans', value: `${overview.activeArtisans}/${overview.totalArtisans}` },
-          { label: 'Completed', value: overview.completedWork.toLocaleString('en-IN') },
-          { label: 'Pending', value: overview.pendingWork.toLocaleString('en-IN') },
-          { label: 'Quality Pass', value: `${overview.qualityPassRate}%` },
+          { label: lang === 'ta' ? 'கைவினைஞர்கள்' : 'Artisans', value: `${overview.activeArtisans}/${overview.totalArtisans}` },
+          { label: lang === 'ta' ? 'முடிந்தது' : 'Completed', value: overview.completedWork.toLocaleString('en-IN') },
+          { label: lang === 'ta' ? 'நிலுவை' : 'Pending', value: overview.pendingWork.toLocaleString('en-IN') },
+          { label: lang === 'ta' ? 'தர தேர்ச்சி' : 'Quality Pass', value: `${overview.qualityPassRate}%` },
         ];
       }
 
       res.json({
-        roleScope: scopeLabel,
+        roleScope: lang === 'ta' ? `தொகுப்பு வரம்பு: ${scope.allowedClusters.join(', ')}` : scopeLabel,
         answer,
         metrics,
         reminders: remindersPayload,
         canSendReminders,
-        calculationBasis: `Verified workforce & batch records within ${scope.allowedClusters.join(', ')}`,
+        calculationBasis:
+          lang === 'ta'
+            ? `${scope.allowedClusters.join(', ')} பகுதியின் சரிபார்க்கப்பட்ட பணியாளர் & தொகுதி பதிவுகள்`
+            : `Verified workforce & batch records within ${scope.allowedClusters.join(', ')}`,
       });
       return;
     }

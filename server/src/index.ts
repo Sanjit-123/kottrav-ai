@@ -1,12 +1,15 @@
 import { env } from './config/env';
 import { connectDatabase } from './config/db';
+import { runWithDeterministicSeedIds } from './config/pureJsMongoose';
 import { createApp } from './app';
 import { ensureAnalyticsSeedAccounts, seedIfEmpty } from './seed/seedData';
 
 async function bootstrap() {
   await connectDatabase();
-  await seedIfEmpty();
-  await ensureAnalyticsSeedAccounts();
+  await runWithDeterministicSeedIds(async () => {
+    await seedIfEmpty();
+    await ensureAnalyticsSeedAccounts();
+  });
 
   const app = createApp();
   app.listen(env.port, () => {

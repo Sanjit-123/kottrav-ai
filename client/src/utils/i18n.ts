@@ -247,6 +247,7 @@ export const TA_PHRASES: Record<string, string> = {
 
   // Common States & Badges
   'Loading data...': 'தரவு ஏற்றப்படுகிறது...',
+  'Loading live ERP data...': 'நேரடி ERP தரவு ஏற்றப்படுகிறது...',
   'Loading orders...': 'ஆர்டர்கள் ஏற்றப்படுகின்றன...',
   'Loading organization ERP telemetry...': 'நிறுவன ERP தரவு ஏற்றப்படுகிறது...',
   'Loading Cluster Workforce Intelligence...': 'தொகுப்பு பணியாளர் தரவு ஏற்றப்படுகிறது...',
