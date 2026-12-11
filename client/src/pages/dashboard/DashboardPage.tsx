@@ -201,7 +201,7 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           title="Pending Payments"
           value={formatCurrency(kpis.pendingPayments)}
-          badge="Receivables & Wages"
+          badge="Due Balance"
           subtitle={`${formatCurrency(revenueReport?.pendingReceivables ?? 0)} customer • ${formatCurrency(revenueReport?.pendingArtisanWages ?? 0)} artisan`}
           accent="warning"
           icon={<IndianRupee />}

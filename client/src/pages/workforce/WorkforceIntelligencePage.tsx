@@ -339,7 +339,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           title="Quality Pass Rate"
           value={`${overview.qualityPassRate}%`}
           badge="Inspected"
-          subtitle={`Efficiency avg ${avgEfficiencyScore}/100 across cluster`}
+          subtitle={`Cluster efficiency avg: ${avgEfficiencyScore}/100`}
           icon={<ShieldCheck />}
           accent="success"
         />
