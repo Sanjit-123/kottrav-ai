@@ -16,7 +16,13 @@ import {
   ClusterFilterParams,
   getClusterWorkforceAnalytics,
   getOwnerBusinessAnalytics,
+  resolveAllowedClusters,
 } from './centralAnalyticsEngine';
+import { AppError } from '../../middleware/errorHandler';
+
+function csvCell(val: unknown): string {
+  return `"${String(val ?? '').replace(/"/g, '""')}"`;
+}
 
 const router = Router();
 
@@ -43,12 +49,31 @@ router.get('/dashboard', authenticate, requireTenant, requireRole('owner', 'supe
     const completedOrders = orders.filter((o) => o.status === 'completed');
 
     const totalRevenue = nonCancelledOrders.reduce((s, o) => s + o.totalAmount, 0);
+    const bulkRevenue = nonCancelledOrders
+      .filter((o) => o.orderType === 'bulk')
+      .reduce((s, o) => s + o.totalAmount, 0);
+    const individualRevenue = nonCancelledOrders
+      .filter((o) => o.orderType === 'individual')
+      .reduce((s, o) => s + o.totalAmount, 0);
     const paidCustomer = payments
       .filter((p) => p.direction === 'customer_inbound' && p.status === 'paid')
       .reduce((s, p) => s + p.amount, 0);
     const pendingArtisanPay = payments
       .filter((p) => p.direction === 'artisan_outbound' && ['pending', 'approved'].includes(p.status))
       .reduce((s, p) => s + p.amount, 0);
+    const totalArtisanWages = payments
+      .filter((p) => p.direction === 'artisan_outbound' && p.status !== 'cancelled')
+      .reduce((s, p) => s + p.amount, 0);
+    const procurementExpenses = payments
+      .filter((p) => p.direction === 'expense' && p.paymentType === 'procurement')
+      .reduce((s, p) => s + p.amount, 0);
+    const operationalExpenses = payments
+      .filter((p) => p.direction === 'expense' && p.paymentType === 'operational')
+      .reduce((s, p) => s + p.amount, 0);
+    const totalExpenses = totalArtisanWages + procurementExpenses + operationalExpenses;
+    const grossContribution = totalRevenue - totalExpenses;
+    const grossMarginPct =
+      totalRevenue > 0 ? Number(((grossContribution / totalRevenue) * 100).toFixed(1)) : 0;
 
     // Order Analytics
     const individualCount = orders.filter((o) => o.orderType === 'individual').length;
@@ -193,6 +218,20 @@ router.get('/dashboard', authenticate, requireTenant, requireRole('owner', 'supe
         averageRating: avgRating,
         topPerformers: artisans.slice(0, 5),
       },
+      revenueReport: {
+        totalRevenue,
+        bulkRevenue,
+        individualRevenue,
+        collectedCash: paidCustomer,
+        pendingReceivables: Math.max(0, totalRevenue - paidCustomer),
+        artisanWages: totalArtisanWages,
+        pendingArtisanWages: pendingArtisanPay,
+        procurementExpenses,
+        operationalExpenses,
+        totalExpenses,
+        grossContribution,
+        grossMarginPct,
+      },
       aiInsights,
       recentActivities: recentLogs,
     });
@@ -207,7 +246,10 @@ router.get('/reports', authenticate, requireTenant, requireRole('owner', 'manage
     const orgId = req.user!.organizationId!;
     const [orders, batches, artisans, materials, transactions, payments, inspections] =
       await Promise.all([
-        Order.find({ organizationId: orgId }).populate('customerId', 'name type').lean(),
+        Order.find({ organizationId: orgId })
+          .populate('customerId', 'name type')
+          .populate('productId', 'name sku')
+          .lean(),
         ProductionBatch.find({ organizationId: orgId }).lean(),
         Artisan.find({ organizationId: orgId }).sort({ currentRating: -1 }).lean(),
         RawMaterial.find({ organizationId: orgId }).lean(),
@@ -232,6 +274,15 @@ router.get('/reports', authenticate, requireTenant, requireRole('owner', 'manage
     const totalRevenue = orders
       .filter((o) => o.status !== 'cancelled')
       .reduce((s, o) => s + o.totalAmount, 0);
+    const bulkRevenue = orders
+      .filter((o) => o.status !== 'cancelled' && o.orderType === 'bulk')
+      .reduce((s, o) => s + o.totalAmount, 0);
+    const individualRevenue = orders
+      .filter((o) => o.status !== 'cancelled' && o.orderType === 'individual')
+      .reduce((s, o) => s + o.totalAmount, 0);
+    const collectedCash = payments
+      .filter((p) => p.direction === 'customer_inbound' && p.status === 'paid')
+      .reduce((s, p) => s + p.amount, 0);
     const totalWages = payments
       .filter((p) => p.direction === 'artisan_outbound' && p.status !== 'cancelled')
       .reduce((s, p) => s + p.amount, 0);
@@ -241,6 +292,51 @@ router.get('/reports', authenticate, requireTenant, requireRole('owner', 'manage
     const otherExpenses = payments
       .filter((p) => p.direction === 'expense' && p.paymentType === 'operational')
       .reduce((s, p) => s + p.amount, 0);
+
+    const monthRevMap = new Map<string, { month: string; individualRevenue: number; bulkRevenue: number; totalRevenue: number; ordersCount: number }>();
+    const custRevMap = new Map<string, { customerName: string; customerType: string; ordersCount: number; revenue: number; collected: number }>();
+    const prodRevMap = new Map<string, { productName: string; sku: string; unitsSold: number; revenue: number; ordersCount: number }>();
+
+    for (const o of orders) {
+      if (o.status === 'cancelled') continue;
+      const d = new Date(o.createdAt);
+      const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+      const mEntry = monthRevMap.get(mKey) || { month: label, individualRevenue: 0, bulkRevenue: 0, totalRevenue: 0, ordersCount: 0 };
+      if (o.orderType === 'bulk') mEntry.bulkRevenue += o.totalAmount;
+      else mEntry.individualRevenue += o.totalAmount;
+      mEntry.totalRevenue += o.totalAmount;
+      mEntry.ordersCount += 1;
+      monthRevMap.set(mKey, mEntry);
+
+      const cust = o.customerId as unknown as { _id?: unknown; name?: string; type?: string };
+      const cId = String(cust?._id || o.customerId);
+      const cEntry = custRevMap.get(cId) || {
+        customerName: cust?.name || 'Customer',
+        customerType: cust?.type || o.customerCategory || 'individual',
+        ordersCount: 0,
+        revenue: 0,
+        collected: 0,
+      };
+      cEntry.ordersCount += 1;
+      cEntry.revenue += o.totalAmount;
+      cEntry.collected += o.paidAmount || 0;
+      custRevMap.set(cId, cEntry);
+
+      const prod = o.productId as unknown as { _id?: unknown; name?: string; sku?: string };
+      const pId = String(prod?._id || o.productId);
+      const pEntry = prodRevMap.get(pId) || {
+        productName: prod?.name || 'Product',
+        sku: prod?.sku || '',
+        unitsSold: 0,
+        revenue: 0,
+        ordersCount: 0,
+      };
+      pEntry.unitsSold += o.quantity;
+      pEntry.revenue += o.totalAmount;
+      pEntry.ordersCount += 1;
+      prodRevMap.set(pId, pEntry);
+    }
 
     const consumedMap = new Map<string, number>();
     for (const t of transactions) {
@@ -299,33 +395,87 @@ router.get('/reports', authenticate, requireTenant, requireRole('owner', 'manage
       })),
       financial: {
         revenue: totalRevenue,
+        bulkRevenue,
+        individualRevenue,
+        collectedCash,
         expenses: totalWages + totalProcurement + otherExpenses,
         artisanWages: totalWages,
         procurementExpenses: totalProcurement,
         operationalExpenses: otherExpenses,
         grossContribution: totalRevenue - (totalWages + totalProcurement + otherExpenses),
-        pendingCustomerCollections: Math.max(
-          0,
-          totalRevenue -
-            payments
-              .filter((p) => p.direction === 'customer_inbound' && p.status === 'paid')
-              .reduce((s, p) => s + p.amount, 0)
-        ),
+        grossMarginPct:
+          totalRevenue > 0
+            ? Number((((totalRevenue - (totalWages + totalProcurement + otherExpenses)) / totalRevenue) * 100).toFixed(1))
+            : 0,
+        pendingCustomerCollections: Math.max(0, totalRevenue - collectedCash),
       },
+      revenueByMonth: Array.from(monthRevMap.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, v]) => v),
+      topCustomers: Array.from(custRevMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+      topProducts: Array.from(prodRevMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+      orderLedger: orders.slice(0, 20).map((o) => ({
+        orderNumber: o.orderNumber,
+        orderType: o.orderType,
+        customerName: (o.customerId as unknown as { name?: string })?.name || 'Customer',
+        productName: (o.productId as unknown as { name?: string })?.name || 'Product',
+        quantity: o.quantity,
+        totalAmount: o.totalAmount,
+        paidAmount: o.paidAmount || 0,
+        pendingAmount: Math.max(0, o.totalAmount - (o.paidAmount || 0)),
+        status: o.status,
+        createdAt: o.createdAt,
+      })),
     });
   } catch (err) {
     next(err);
   }
 });
 
-// CSV Export for Orders, Artisans, Inventory, or Financials
-router.get('/export/:dataset', authenticate, requireTenant, requireRole('owner', 'manager', 'supervisor', 'super_admin'), async (req, res, next) => {
+// CSV Export for Orders, Artisans, Inventory, Financials, or Revenue Report
+router.get('/export/:dataset', authenticate, requireTenant, requireRole('owner', 'manager', 'cluster_head', 'supervisor', 'super_admin'), async (req, res, next) => {
   try {
     const orgId = req.user!.organizationId!;
-    const dataset = req.params.dataset;
+    const dataset = String(req.params.dataset);
     let csv = '';
 
-    if (dataset === 'orders') {
+    if (['revenue', 'payments'].includes(dataset) && !['owner', 'super_admin'].includes(req.user!.role)) {
+      throw new AppError('Only Organization Owner or Super Admin can export revenue & payment reports', 403);
+    }
+
+    if (dataset === 'revenue') {
+      const data = await getOwnerBusinessAnalytics(orgId, parseDateQuery(req.query));
+      csv = 'Section,Label,Metric,Amount_INR,ShareOrCount\n';
+      const fin = data.finance;
+      const marginPct =
+        fin.totalRevenue > 0 && fin.estimatedGrossProfit !== null
+          ? Number(((fin.estimatedGrossProfit / fin.totalRevenue) * 100).toFixed(1))
+          : '';
+      csv += [
+        `Summary,Total Order Revenue (${data.timePeriod.label}),Valid Orders,${fin.totalRevenue},${data.sales.validOrdersCount}`,
+        `Summary,Bulk Enterprise Revenue,B2B,${data.sales.enterpriseSales.revenue},${data.sales.enterpriseSales.count}`,
+        `Summary,Individual Retail Revenue,B2C,${data.sales.individualSales.revenue},${data.sales.individualSales.count}`,
+        `Summary,Cash Collected,Inbound Paid,${fin.cashReceived},`,
+        `Summary,Outstanding Customer Receivables,Uncollected,${fin.outstandingCustomerPayments},`,
+        `Summary,Artisan Wages Paid,Labor Paid,${fin.artisanWagesPaid},`,
+        `Summary,Artisan Wages Pending,Labor Due,${fin.artisanWagesPending},`,
+        `Summary,Procurement Costs,Materials,${fin.procurementCosts},`,
+        `Summary,Operational Expenses,Overhead,${fin.operationalExpenses},`,
+        `Summary,Estimated Gross Profit,Revenue - Costs,${fin.estimatedGrossProfit ?? ''},${marginPct !== '' ? `${marginPct}%` : ''}`,
+      ].join('\n');
+      csv += '\n\nTopProducts,Product,SKU,UnitsSold,Revenue_INR\n';
+      csv += data.products
+        .map((p: any) =>
+          [csvCell('Product'), csvCell(p.name), csvCell(p.sku), p.unitsSold, p.revenue].join(',')
+        )
+        .join('\n');
+      csv += '\n\nTopCustomers,Customer,Type,Orders,Revenue_INR\n';
+      csv += data.customers
+        .map((c: any) =>
+          [csvCell('Customer'), csvCell(c.name), csvCell(c.type), c.ordersCount, c.revenue].join(',')
+        )
+        .join('\n');
+    } else if (dataset === 'orders') {
       const rows = await Order.find({ organizationId: orgId })
         .populate('customerId', 'name')
         .populate('productId', 'name')
@@ -335,16 +485,19 @@ router.get('/export/:dataset', authenticate, requireTenant, requireRole('owner',
         .map((r) => {
           const c = (r.customerId as unknown as { name?: string })?.name || '';
           const p = (r.productId as unknown as { name?: string })?.name || '';
-          return `"${r.orderNumber}","${r.orderType}","${c}","${p}",${r.quantity},${r.totalAmount},"${r.status}",${r.producedQuantity},${r.approvedQuantity},${r.dispatchedQuantity},"${new Date(r.deliveryDeadline).toISOString().slice(0, 10)}"`;
+          return `${csvCell(r.orderNumber)},${csvCell(r.orderType)},${csvCell(c)},${csvCell(p)},${r.quantity},${r.totalAmount},${csvCell(r.status)},${r.producedQuantity},${r.approvedQuantity},${r.dispatchedQuantity},${csvCell(new Date(r.deliveryDeadline).toISOString().slice(0, 10))}`;
         })
         .join('\n');
     } else if (dataset === 'artisans') {
-      const rows = await Artisan.find({ organizationId: orgId }).sort({ currentRating: -1 }).lean();
+      const allowedClusters = resolveAllowedClusters(req.user!);
+      const artisanFilter: Record<string, unknown> = { organizationId: orgId };
+      if (allowedClusters) artisanFilter.clusterName = { $in: allowedClusters };
+      const rows = await Artisan.find(artisanFilter).sort({ currentRating: -1 }).lean();
       csv = 'ArtisanCode,Name,Cluster,Location,Rating,MaxCapacity,CommittedLoad,ApprovedUnits,RejectedUnits,Availability\n';
       csv += rows
         .map(
           (a) =>
-            `"${a.artisanCode}","${a.name}","${a.clusterName}","${a.location}",${a.currentRating},${a.maxCapacity},${a.currentCommittedLoad},${a.totalApprovedUnits},${a.totalRejectedUnits},"${a.availability}"`
+            `${csvCell(a.artisanCode)},${csvCell(a.name)},${csvCell(a.clusterName)},${csvCell(a.location)},${a.currentRating},${a.maxCapacity},${a.currentCommittedLoad},${a.totalApprovedUnits},${a.totalRejectedUnits},${csvCell(a.availability)}`
         )
         .join('\n');
     } else if (dataset === 'inventory') {
@@ -353,7 +506,7 @@ router.get('/export/:dataset', authenticate, requireTenant, requireRole('owner',
       csv += rows
         .map(
           (m) =>
-            `"${m.materialCode}","${m.name}","${m.category}","${m.unit}",${m.availableQuantity},${m.reservedQuantity},${m.minimumStockLevel},${m.unitPurchasePrice}`
+            `${csvCell(m.materialCode)},${csvCell(m.name)},${csvCell(m.category)},${csvCell(m.unit)},${m.availableQuantity},${m.reservedQuantity},${m.minimumStockLevel},${m.unitPurchasePrice}`
         )
         .join('\n');
     } else {
@@ -362,7 +515,7 @@ router.get('/export/:dataset', authenticate, requireTenant, requireRole('owner',
       csv += rows
         .map(
           (p) =>
-            `"${p.paymentNumber}","${p.direction}","${p.paymentType}",${p.amount},"${p.status}","${p.paymentMethod}",${p.verifiedUnits},"${new Date(p.createdAt).toISOString().slice(0, 10)}"`
+            `${csvCell(p.paymentNumber)},${csvCell(p.direction)},${csvCell(p.paymentType)},${p.amount},${csvCell(p.status)},${csvCell(p.paymentMethod)},${p.verifiedUnits},${csvCell(new Date(p.createdAt).toISOString().slice(0, 10))}`
         )
         .join('\n');
     }
@@ -570,6 +723,63 @@ router.get('/cluster/payments', authenticate, requireTenant, requireRole(...CLUS
       parseClusterFilters(req.query)
     );
     res.json({ scope: data.scope, artisanPayments: data.artisanPayments });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Scoped Artisan Analytics CSV Report for Cluster Head / Manager / Supervisor
+router.get('/cluster/export', authenticate, requireTenant, requireRole(...CLUSTER_ROLES), async (req, res, next) => {
+  try {
+    const data = await getClusterWorkforceAnalytics(
+      req.user!.organizationId!,
+      req.user!,
+      parseClusterFilters(req.query)
+    );
+    const payMap = new Map<string, { paid: number; pending: number }>();
+    for (const p of data.artisanPayments || []) {
+      if (p.status === 'cancelled') continue;
+      const aid = String((p.artisanId as any)?._id || p.artisanId || '');
+      if (!aid) continue;
+      const cur = payMap.get(aid) || { paid: 0, pending: 0 };
+      if (p.status === 'paid') cur.paid += p.amount || 0;
+      else cur.pending += p.amount || 0;
+      payMap.set(aid, cur);
+    }
+
+    const header =
+      'ArtisanCode,Name,Cluster,Location,Availability,MaxCapacity,CommittedLoad,AssignedUnits,CompletedUnits,PendingUnits,DelayedUnits,QualityScore_30pct,OnTimeScore_25pct,EfficiencyScore_20pct,CompletionScore_15pct,FeedbackScore_10pct,OverallRating,QualityPassRatePct,PaidWages_INR,PendingWages_INR,Skills\n';
+    const lines = data.artisans.map((a: any) => {
+      const wages = payMap.get(String(a.artisanId)) || { paid: 0, pending: 0 };
+      const skillsStr = (a.skills || []).map((s: any) => s.skillName).join(' | ');
+      return [
+        csvCell(a.artisanCode),
+        csvCell(a.name),
+        csvCell(a.clusterName),
+        csvCell(a.location),
+        csvCell(a.availability),
+        a.maxCapacity,
+        a.committedLoad,
+        a.assignedWork,
+        a.completedWork,
+        a.pendingWork,
+        a.delayedWork,
+        a.qualityScore,
+        a.onTimeScore,
+        a.efficiencyScore,
+        a.completionScore,
+        a.feedbackScore,
+        a.overallRating,
+        a.qualityPassRate,
+        wages.paid,
+        wages.pending,
+        csvCell(skillsStr),
+      ].join(',');
+    });
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="kottrav-cluster-artisan-report.csv"');
+    res.send(header + lines.join('\n'));
   } catch (err) {
     next(err);
   }

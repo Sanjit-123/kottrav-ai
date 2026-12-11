@@ -11,6 +11,10 @@ import {
   ArrowUpRight,
   Flag,
   BellRing,
+  Download,
+  Printer,
+  PackageCheck,
+  Hammer,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -22,7 +26,7 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts';
-import { apiFetch } from '../../services/api';
+import { apiFetch, downloadCsv } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { KPICard } from '../../components/common/KPICard';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
@@ -142,6 +146,36 @@ export const WorkforceIntelligencePage: React.FC = () => {
     monitorFilter === 'all' ? true : w.monitoringStatus === monitorFilter
   );
 
+  const avgQualityScore =
+    artisans.length > 0
+      ? (artisans.reduce((s: number, a: any) => s + (a.qualityScore || 0), 0) / artisans.length).toFixed(1)
+      : '0';
+  const avgOnTimeScore =
+    artisans.length > 0
+      ? (artisans.reduce((s: number, a: any) => s + (a.onTimeScore || 0), 0) / artisans.length).toFixed(1)
+      : '0';
+  const avgEfficiencyScore =
+    artisans.length > 0
+      ? (artisans.reduce((s: number, a: any) => s + (a.efficiencyScore || 0), 0) / artisans.length).toFixed(1)
+      : '0';
+  const completionPct =
+    overview.assignedWork > 0 ? Math.round((overview.completedWork / overview.assignedWork) * 100) : 0;
+  const clusterWagesPaid = (artisanPayments || [])
+    .filter((p: any) => p.status === 'paid')
+    .reduce((s: number, p: any) => s + (p.amount || 0), 0);
+  const clusterWagesPending = (artisanPayments || [])
+    .filter((p: any) => ['pending', 'approved'].includes(p.status))
+    .reduce((s: number, p: any) => s + (p.amount || 0), 0);
+
+  const handleExportArtisanReport = async () => {
+    try {
+      await downloadCsv('cluster-artisans', qs.toString(), 'kottrav-cluster-artisan-report.csv');
+      notify('Downloaded Cluster Artisan Analytics Report (CSV)');
+    } catch (err: any) {
+      notify(err.message, 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & Scope Badge */}
@@ -160,7 +194,13 @@ export const WorkforceIntelligencePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button size="sm" onClick={handleExportArtisanReport}>
+            <Download className="h-3.5 w-3.5" /> Export Artisan Report (CSV)
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" /> Print Report
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -240,54 +280,116 @@ export const WorkforceIntelligencePage: React.FC = () => {
         </div>
       </Card>
 
-      {/* A. 8 Cluster Performance KPI Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* A. 8 Executive Cluster Performance KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Artisans"
           value={overview.totalArtisans}
-          subtitle={`${overview.activeArtisans} available • Cap Util ${overview.capacityUtilizationPct}%`}
-          icon={<Users className="h-5 w-5" />}
+          badge={`${overview.capacityUtilizationPct}% Utilized`}
+          subtitle={`${overview.activeArtisans} active in ${scope.allowedClusters.join(', ')}`}
+          icon={<Users />}
         />
         <KPICard
           title="Active Artisans"
           value={overview.activeArtisans}
-          icon={<CheckCircle2 className="h-5 w-5" />}
+          badge="Ready / Busy"
+          subtitle={`${Math.max(0, overview.totalArtisans - overview.activeArtisans)} unavailable or off-duty`}
+          icon={<CheckCircle2 />}
           accent="success"
         />
         <KPICard
           title="Assigned Work"
           value={formatNumber(overview.assignedWork)}
-          subtitle={`Completed: ${formatNumber(overview.completedWork)}`}
+          badge={`${completionPct}% done`}
+          subtitle={`Completed: ${formatNumber(overview.completedWork)} units`}
+          icon={<Hammer />}
         />
         <KPICard
           title="Completed Work (Verified)"
           value={formatNumber(overview.completedWork)}
+          badge="Supervisor Verified"
+          subtitle={`${formatNumber(overview.pendingWork)} units still remaining`}
+          icon={<PackageCheck />}
           accent="success"
         />
         <KPICard
           title="Pending Work"
           value={formatNumber(overview.pendingWork)}
-          icon={<Clock className="h-5 w-5" />}
+          badge="Open Balance"
+          subtitle={`${pendingWorkMonitoring.items?.length || 0} active cluster batches`}
+          icon={<Clock />}
           accent="warning"
         />
         <KPICard
           title="Delayed Work"
           value={formatNumber(overview.delayedWork)}
-          icon={<AlertTriangle className="h-5 w-5" />}
-          accent={overview.delayedWork > 0 ? 'danger' : 'primary'}
+          badge={overview.delayedWork > 0 ? 'At Risk' : 'On Schedule'}
+          subtitle={overview.delayedWork > 0 ? 'Requires supervisor follow-up' : 'Zero overdue cluster units'}
+          icon={<AlertTriangle />}
+          accent={overview.delayedWork > 0 ? 'danger' : 'success'}
         />
         <KPICard
           title="Avg Artisan Rating"
           value={`${overview.averageArtisanRating}/100`}
-          icon={<Award className="h-5 w-5" />}
+          badge="Weighted 100-pt"
+          subtitle={`Quality avg ${avgQualityScore} • On-Time avg ${avgOnTimeScore}`}
+          icon={<Award />}
         />
         <KPICard
           title="Quality Pass Rate"
           value={`${overview.qualityPassRate}%`}
-          icon={<ShieldCheck className="h-5 w-5" />}
+          badge="Inspected"
+          subtitle={`Efficiency avg ${avgEfficiencyScore}/100 across cluster`}
+          icon={<ShieldCheck />}
           accent="success"
         />
       </div>
+
+      {/* Cluster Head Artisan Analytics Report Summary */}
+      <Card>
+        <CardHeader
+          title="Cluster Artisan Analytics Report"
+          subtitle={`Scoped solely to ${scope.allowedClusters.join(', ')} • Weighted scoring, yield & cluster wage liability`}
+          action={
+            <Button size="sm" variant="outline" onClick={handleExportArtisanReport} className="print:hidden">
+              <Download className="h-3.5 w-3.5" /> Download CSV Report
+            </Button>
+          }
+        />
+        <CardBody>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="rounded-lg border border-[#EDE5EC] bg-[#FAF7F9] px-3.5 py-2.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Cluster Yield Rate</p>
+              <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{completionPct}%</p>
+              <p className="mt-0.5 text-[11px] text-[#746773]">{formatNumber(overview.completedWork)} / {formatNumber(overview.assignedWork)} units</p>
+            </div>
+            <div className="rounded-lg border border-[#D5ECDF] bg-[#F4FBF7] px-3.5 py-2.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">Cluster Quality Avg (30%)</p>
+              <p className="mt-1 text-base font-bold text-[#1E7E47] tabular-nums">{avgQualityScore} / 100</p>
+              <p className="mt-0.5 text-[11px] text-[#4C7F61]">Pass Rate: {overview.qualityPassRate}%</p>
+            </div>
+            <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">On-Time Avg (25%)</p>
+              <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{avgOnTimeScore} / 100</p>
+              <p className="mt-0.5 text-[11px] text-[#746773]">Efficiency avg: {avgEfficiencyScore}</p>
+            </div>
+            <div className="rounded-lg border border-[#F3DFB4] bg-[#FEF9EE] px-3.5 py-2.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">Cluster Wages Pending</p>
+              <p className="mt-1 text-base font-bold text-[#9A600D] tabular-nums">
+                {formatCurrency(clusterWagesPending)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#9A600D]">Awaiting settlement</p>
+            </div>
+            <div className="rounded-lg border border-[#EAD3E7] bg-[#F7EDF6] px-3.5 py-2.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">Cluster Wages Paid</p>
+              <p className="mt-1 text-base font-bold text-[#7D1E75] tabular-nums">
+                {formatCurrency(clusterWagesPaid)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#8E2485]">Verified output payouts</p>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
 
       {/* B & C. Artisan Performance Table + Transparent 100-point Scoring */}
       <Card>

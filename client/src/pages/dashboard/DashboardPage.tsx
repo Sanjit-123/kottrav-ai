@@ -12,6 +12,8 @@ import {
   Sparkles,
   Plus,
   Activity,
+  Download,
+  TrendingUp,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -25,12 +27,14 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts';
-import { apiFetch, getSelectedTenantId } from '../../services/api';
+import { apiFetch, downloadCsv, getSelectedTenantId } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../utils/i18n';
 import { KPICard } from '../../components/common/KPICard';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { StatusBadge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatCurrency, formatDate } from '../../utils/format';
 
@@ -38,6 +42,7 @@ const COLORS = ['#8E2485', '#B07D4F', '#D99126', '#C94D4D'];
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const { notify } = useToast();
   const { t } = useLanguage();
   const isAuthorized = Boolean(user && ['owner', 'super_admin'].includes(user.role));
   const hasTenant = user?.role !== 'super_admin' || Boolean(getSelectedTenantId());
@@ -66,9 +71,26 @@ export const DashboardPage: React.FC = () => {
     productionAnalytics,
     inventoryAlerts,
     artisanOverview,
+    revenueReport,
     aiInsights,
     recentActivities,
   } = data;
+
+  const bulkCount =
+    orderAnalytics.individualVsBulk.find((x: any) => x.name === 'Bulk Orders')?.value || 0;
+  const individualCount =
+    orderAnalytics.individualVsBulk.find((x: any) => x.name === 'Individual Orders')?.value || 0;
+  const fulfillmentRate =
+    kpis.totalOrders > 0 ? Math.round((kpis.completedOrders / kpis.totalOrders) * 100) : 0;
+
+  const handleDownloadRevenueReport = async () => {
+    try {
+      await downloadCsv('revenue', '', 'kottrav-admin-revenue-report.csv');
+      notify('Downloaded Admin Revenue & Analytics Report (CSV)');
+    } catch (err: any) {
+      notify(err.message, 'error');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -114,57 +136,134 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 8 KPI Cards */}
+      {/* 8 Executive KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Orders"
           value={kpis.totalOrders}
+          badge={`${bulkCount} Bulk`}
           subtitle={`${kpis.activeOrders} active • ${kpis.pendingOrders} pending`}
-          icon={<ShoppingBag className="h-5 w-5" />}
+          icon={<ShoppingBag />}
+          to="/orders"
         />
         <KPICard
           title="Active Production Batches"
           value={kpis.activeProductionBatches}
-          subtitle={`${productionAnalytics.completionPercentage}% batch completion`}
-          icon={<Factory className="h-5 w-5" />}
+          badge={productionAnalytics.delayedBatches > 0 ? `${productionAnalytics.delayedBatches} delayed` : 'On track'}
+          subtitle={`${productionAnalytics.completionPercentage}% verified unit completion`}
+          icon={<Factory />}
+          accent={productionAnalytics.delayedBatches > 0 ? 'warning' : 'primary'}
+          to="/production/batches"
         />
         <KPICard
           title="Completed Orders"
           value={kpis.completedOrders}
-          subtitle={`${kpis.pendingOrders} awaiting action`}
-          icon={<CheckCircle2 className="h-5 w-5" />}
+          badge={`${fulfillmentRate}% rate`}
+          subtitle={`${kpis.pendingOrders} orders awaiting material/action`}
+          icon={<CheckCircle2 />}
           accent="success"
+          to="/orders"
         />
         <KPICard
           title="Registered Artisans"
           value={kpis.registeredArtisans}
-          subtitle={`${artisanOverview.availableArtisans} available • Avg ${artisanOverview.averageRating}/100`}
-          icon={<Users className="h-5 w-5" />}
+          badge={`Avg ${artisanOverview.averageRating}`}
+          subtitle={`${artisanOverview.availableArtisans} available • ${artisanOverview.activeArtisans} active`}
+          icon={<Users />}
+          to="/artisans"
         />
         <KPICard
           title="Active Orders"
           value={kpis.activeOrders}
-          icon={<Clock className="h-5 w-5" />}
+          badge="In Progress"
+          subtitle={`${bulkCount} enterprise bulk • ${individualCount} individual`}
+          icon={<Clock />}
+          to="/orders"
         />
         <KPICard
           title="Pending Orders"
           value={kpis.pendingOrders}
-          accent="warning"
-          icon={<AlertTriangle className="h-5 w-5" />}
+          badge={kpis.pendingOrders > 0 ? 'Action Needed' : 'Clear'}
+          subtitle={`${productionAnalytics.upcomingDeadlines.length} upcoming deadline(s)`}
+          accent={kpis.pendingOrders > 0 ? 'warning' : 'success'}
+          icon={<AlertTriangle />}
+          to="/orders"
         />
         <KPICard
           title="Total Revenue"
           value={formatCurrency(kpis.totalRevenue)}
+          badge={`${revenueReport?.grossMarginPct ?? 0}% margin`}
+          subtitle={`${formatCurrency(revenueReport?.collectedCash ?? 0)} cash collected`}
           accent="success"
-          icon={<IndianRupee className="h-5 w-5" />}
+          icon={<IndianRupee />}
+          to="/analytics"
         />
         <KPICard
           title="Pending Payments"
           value={formatCurrency(kpis.pendingPayments)}
+          badge="Receivables & Wages"
+          subtitle={`${formatCurrency(revenueReport?.pendingReceivables ?? 0)} customer • ${formatCurrency(revenueReport?.pendingArtisanWages ?? 0)} artisan`}
           accent="warning"
-          icon={<IndianRupee className="h-5 w-5" />}
+          icon={<IndianRupee />}
+          to="/finance"
         />
       </div>
+
+      {/* Admin Revenue & Financial Analytics Report */}
+      {revenueReport && (
+        <Card>
+          <CardHeader
+            title="Admin Revenue & Analytics Report"
+            subtitle="Verified revenue, collections, recorded production costs, and estimated contribution"
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={handleDownloadRevenueReport}>
+                  <Download className="h-3.5 w-3.5" /> Export Revenue CSV
+                </Button>
+                <Link to="/analytics">
+                  <Button size="sm">
+                    <TrendingUp className="h-3.5 w-3.5" /> Full Analytics Report
+                  </Button>
+                </Link>
+              </div>
+            }
+          />
+          <CardBody>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-lg border border-[#EDE5EC] bg-[#FAF7F9] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Gross Order Revenue</p>
+                <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{formatCurrency(revenueReport.totalRevenue)}</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">Bulk: {formatCurrency(revenueReport.bulkRevenue)}</p>
+              </div>
+              <div className="rounded-lg border border-[#D5ECDF] bg-[#F4FBF7] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">Cash Collected</p>
+                <p className="mt-1 text-base font-bold text-[#1E7E47] tabular-nums">{formatCurrency(revenueReport.collectedCash)}</p>
+                <p className="mt-0.5 text-[11px] text-[#4C7F61]">Individual: {formatCurrency(revenueReport.individualRevenue)}</p>
+              </div>
+              <div className="rounded-lg border border-[#F3DFB4] bg-[#FEF9EE] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">Receivables Pending</p>
+                <p className="mt-1 text-base font-bold text-[#9A600D] tabular-nums">{formatCurrency(revenueReport.pendingReceivables)}</p>
+                <p className="mt-0.5 text-[11px] text-[#9A600D]">Awaiting milestone/final pay</p>
+              </div>
+              <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Recorded Costs</p>
+                <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{formatCurrency(revenueReport.totalExpenses)}</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">Wages + Procurement + Ops</p>
+              </div>
+              <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Artisan Wages Due</p>
+                <p className="mt-1 text-base font-bold text-[#8E2485] tabular-nums">{formatCurrency(revenueReport.pendingArtisanWages)}</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">Total wages: {formatCurrency(revenueReport.artisanWages)}</p>
+              </div>
+              <div className="rounded-lg border border-[#EAD3E7] bg-[#F7EDF6] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">Est. Gross Contribution</p>
+                <p className="mt-1 text-base font-bold text-[#7D1E75] tabular-nums">{formatCurrency(revenueReport.grossContribution)}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#8E2485]">Margin: {revenueReport.grossMarginPct}%</p>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      )}
 
       {/* Section A & B: Order Analytics & Production Analytics */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

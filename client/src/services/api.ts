@@ -63,10 +63,14 @@ export async function apiFetch<T = any>(
   return data as T;
 }
 
-export async function downloadCsv(dataset: string): Promise<void> {
+export async function downloadCsv(dataset: string, queryString = '', filename?: string): Promise<void> {
   const token = getStoredToken();
   const tenantId = getSelectedTenantId();
-  const res = await fetch(`${API_BASE}/analytics/export/${dataset}`, {
+  const urlPath = dataset === 'cluster-artisans'
+    ? `/analytics/cluster/export${queryString ? `?${queryString}` : ''}`
+    : `/analytics/export/${dataset}${queryString ? `?${queryString}` : ''}`;
+
+  const res = await fetch(`${API_BASE}${urlPath}`, {
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(tenantId ? { 'x-organization-id': tenantId } : {}),
@@ -77,7 +81,7 @@ export async function downloadCsv(dataset: string): Promise<void> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `kottrav-${dataset}.csv`;
+  a.download = filename || `kottrav-${dataset}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
