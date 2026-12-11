@@ -34,7 +34,7 @@ export const LoginPage: React.FC = () => {
     setBusy(true);
     try {
       const u = await login(email, password);
-      notify(`Welcome back, ${u.name}`);
+      notify(isTa ? `நல்வரவு, ${u.name}` : `Welcome back, ${u.name}`);
       navigate(getHomePath(u.role));
     } catch (err: any) {
       notify(err.message, 'error');
@@ -65,7 +65,7 @@ export const LoginPage: React.FC = () => {
     setBusy(true);
     try {
       const u = await loginWithOtp(phone, otp);
-      notify(`Signed in as ${u.name}`);
+      notify(isTa ? `${u.name} உள்நுழைந்தார்` : `Signed in as ${u.name}`);
       navigate(getHomePath(u.role));
     } catch (err: any) {
       notify(err.message, 'error');

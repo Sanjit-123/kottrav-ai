@@ -28,6 +28,7 @@ import { StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatCurrency, formatNumber } from '../../utils/format';
+import { useLanguage } from '../../utils/i18n';
 
 const OWNER_PROMPTS = [
   'What are my total sales this month?',
@@ -52,6 +53,7 @@ interface ChatTurn {
 
 export const OwnerBusinessIntelligencePage: React.FC = () => {
   const { user } = useAuth();
+  const { t, isTa } = useLanguage();
   const isAuthorized = Boolean(user && ['owner', 'super_admin'].includes(user.role));
   const hasTenant = user?.role !== 'super_admin' || Boolean(getSelectedTenantId());
   const [granularity, setGranularity] = useState<string>('all');
@@ -134,29 +136,41 @@ export const OwnerBusinessIntelligencePage: React.FC = () => {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#8E2485]" />
             <h1 className="text-xl font-bold text-[#2A1F29]">
-              Owner Business Intelligence & AI Assistant
+              {t('Owner Business Intelligence & AI Assistant', 'உரிமையாளர் வணிக நுண்ணறிவு & AI உதவியாளர்')}
             </h1>
           </div>
           <p className="text-xs text-[#746773]">
-            Period: <strong>{timePeriod.label}</strong> • Connected to Central Analytics Engine
+            {t('Period:', 'கால அளவு:')} <strong>{t(timePeriod.label)}</strong> •{' '}
+            {t('Connected to Central Analytics Engine', 'மைய பகுப்பாய்வு இயந்திரத்துடன் இணைக்கப்பட்டது')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'custom'] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setGranularity(g)}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium capitalize ${
-                granularity === g
-                  ? 'border-[#8E2485] bg-[#8E2485] text-white'
-                  : 'border-[#EAE1E8] bg-white text-[#2A1F29] hover:bg-[#FAF7F2]'
-              }`}
-            >
-              {g === 'all' ? 'All Time' : g}
-            </button>
-          ))}
+          {(['all', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'custom'] as const).map((g) => {
+            const taPeriodMap: Record<string, string> = {
+              all: 'அனைத்து காலம்',
+              daily: 'இன்று',
+              weekly: 'வாரம்',
+              monthly: 'மாதம்',
+              quarterly: 'காலாண்டு',
+              yearly: 'ஆண்டு',
+              custom: 'தனிப்பயன்',
+            };
+            return (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGranularity(g)}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium capitalize ${
+                  granularity === g
+                    ? 'border-[#8E2485] bg-[#8E2485] text-white'
+                    : 'border-[#EAE1E8] bg-white text-[#2A1F29] hover:bg-[#FAF7F2]'
+                }`}
+              >
+                {isTa ? taPeriodMap[g] : g === 'all' ? 'All Time' : g}
+              </button>
+            );
+          })}
           {granularity === 'custom' && (
             <div className="flex items-center gap-1.5">
               <input

@@ -52,9 +52,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem(LANG_CHOSEN_KEY, 'true');
     setPreferredLanguage(lang);
     setHasChosenLanguage(true);
+    setUser((prev) => (prev ? { ...prev, languagePreference: lang } : prev));
     if (getStoredToken()) {
       await syncChosenLanguageToServer(lang);
-      setUser((prev) => (prev ? { ...prev, languagePreference: lang } : prev));
     }
   };
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { BellRing, Send, X, Minimize2, ArrowRight } from 'lucide-react';
+import { BellRing, Send, X, Minimize2, ArrowRight, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { KottravMascot } from './KottravMascot';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -88,7 +88,30 @@ export const AnimatedChatbot: React.FC = () => {
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [input, setInput] = useState('');
   const [context, setContext] = useState<any>({});
+  const [listening, setListening] = useState(false);
+  const [voiceOutput, setVoiceOutput] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const SpeechRecognitionImpl =
+    typeof window !== 'undefined'
+      ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+      : null;
+  const speechSupported = Boolean(SpeechRecognitionImpl);
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const speakText = (text: string) => {
+    if (!ttsSupported || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = isTa ? 'ta-IN' : 'en-IN';
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore TTS errors on unsupported devices
+    }
+  };
 
   const lang = user?.languagePreference || preferredLanguage || 'en';
   const isTa = lang === 'ta';
@@ -178,6 +201,9 @@ export const AnimatedChatbot: React.FC = () => {
           basis: res.calculationBasis,
         },
       ]);
+      if (voiceOutput && res.answer) {
+        speakText(res.answer);
+      }
     },
     onError: (err: any) => {
       setMessages((prev) => [
@@ -203,6 +229,42 @@ export const AnimatedChatbot: React.FC = () => {
     setMessages((prev) => [...prev, { id: Date.now(), role: 'user', text: trimmed }]);
     setInput('');
     chatMut.mutate(trimmed);
+  };
+
+  const toggleVoiceInput = () => {
+    if (!SpeechRecognitionImpl) {
+      notify(isTa ? 'இந்த உலாவியில் குரல் உள்ளீடு ஆதரிக்கப்படவில்லை' : 'Voice recognition is not supported in this browser.', 'error');
+      return;
+    }
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognitionImpl();
+      recognition.lang = isTa ? 'ta-IN' : 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event: any) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || '';
+        setListening(false);
+        if (transcript.trim()) {
+          setInput(transcript.trim());
+          send(transcript.trim());
+        }
+      };
+      recognition.onerror = () => {
+        setListening(false);
+        notify(isTa ? 'குரல் பதிவு தோல்வியுற்றது' : 'Could not capture voice input. Try again.', 'error');
+      };
+      recognition.onend = () => setListening(false);
+      recognitionRef.current = recognition;
+      setListening(true);
+      recognition.start();
+    } catch {
+      setListening(false);
+    }
   };
 
   return (
@@ -241,6 +303,22 @@ export const AnimatedChatbot: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                {ttsSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (voiceOutput) window.speechSynthesis?.cancel();
+                      setVoiceOutput((v) => !v);
+                    }}
+                    className={`rounded-md p-1 transition-colors ${
+                      voiceOutput ? 'bg-white/25 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white'
+                    }`}
+                    title={isTa ? 'குரல் பதிலை இயக்கு/நிறுத்து' : 'Toggle voice readout'}
+                    aria-label="Toggle voice readout"
+                  >
+                    {voiceOutput ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -315,7 +393,20 @@ export const AnimatedChatbot: React.FC = () => {
                   <div key={m.id} className="animate-chat-bubble flex items-start gap-2">
                     <KottravMascot size={24} wave={false} className="mt-0.5" />
                     <div className="max-w-[88%] rounded-lg border border-[#E6DCE4] bg-white px-3 py-2 text-xs leading-relaxed text-[#2A1F29] shadow-[0_1px_2px_rgba(42,31,41,0.03)]">
-                      <p>{m.text}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p>{m.text}</p>
+                        {ttsSupported && (
+                          <button
+                            type="button"
+                            onClick={() => speakText(m.text)}
+                            className="mt-0.5 shrink-0 text-[#8E2485]/70 hover:text-[#8E2485]"
+                            title={isTa ? 'ஒலிக்கவும்' : 'Read aloud'}
+                            aria-label="Read aloud"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                       {m.metrics && m.metrics.length > 0 && (
                         <div className="mt-2 grid grid-cols-2 gap-1.5">
                           {m.metrics.map((mt, idx) => (
@@ -426,24 +517,56 @@ export const AnimatedChatbot: React.FC = () => {
               ))}
             </div>
 
-            {/* Input */}
+            {/* Input + Voice Mic */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 send(input);
               }}
-              className="flex items-center gap-2 border-t border-[#EDE5EC] bg-white p-2.5"
+              className="flex items-center gap-1.5 border-t border-[#EDE5EC] bg-white p-2.5"
             >
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                disabled={chatMut.isPending}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                  listening
+                    ? 'animate-pulse border-[#C94D4D] bg-[#FDECEC] text-[#C94D4D]'
+                    : 'border-[#DED3DC] bg-[#FAF7F2] text-[#8E2485] hover:bg-[#F7EDF6]'
+                }`}
+                title={
+                  listening
+                    ? isTa
+                      ? 'கேட்கிறது... நிறுத்த கிளிக் செய்க'
+                      : 'Listening... Click to stop'
+                    : speechSupported
+                      ? isTa
+                        ? 'தமிழ் / ஆங்கிலத்தில் பேசவும்'
+                        : `Speak (${isTa ? 'Tamil' : 'English'})`
+                      : 'Voice input unavailable in browser'
+                }
+                aria-label="Voice input"
+              >
+                {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+              </button>
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={isTa ? 'உங்கள் கேள்வியை தட்டச்சு செய்க...' : 'Ask Kottrav AI...'}
+                placeholder={
+                  listening
+                    ? isTa
+                      ? 'பேசுங்கள்... கேட்கிறது'
+                      : 'Listening...'
+                    : isTa
+                      ? 'உங்கள் கேள்வியை தட்டச்சு அல்லது பேசவும்...'
+                      : 'Ask or speak to Kottrav AI...'
+                }
                 className="h-8 flex-1 rounded-md border border-[#DED3DC] px-2.5 text-xs text-[#2A1F29]"
               />
               <button
                 type="submit"
                 disabled={chatMut.isPending || !input.trim()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#8E2485] text-white transition-colors hover:bg-[#731B6B] disabled:opacity-40"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#8E2485] text-white transition-colors hover:bg-[#731B6B] disabled:opacity-40"
                 aria-label="Send message"
               >
                 <Send className="h-3.5 w-3.5" />

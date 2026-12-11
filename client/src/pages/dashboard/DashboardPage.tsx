@@ -86,11 +86,13 @@ export const DashboardPage: React.FC = () => {
   const handleDownloadRevenueReport = async () => {
     try {
       await downloadCsv('revenue', '', 'kottrav-admin-revenue-report.csv');
-      notify('Downloaded Admin Revenue & Analytics Report (CSV)');
+      notify(t('Downloaded Admin Revenue & Analytics Report (CSV)', 'நிர்வாக வருவாய் அறிக்கை (CSV) பதிவிறக்கம் செய்யப்பட்டது'));
     } catch (err: any) {
       notify(err.message, 'error');
     }
   };
+
+  const orderStatusLabel = `${kpis.activeOrders} ${t('active')} • ${kpis.pendingOrders} ${t('pending')}`;
 
   return (
     <div className="space-y-6">
@@ -141,16 +143,20 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           title="Total Orders"
           value={kpis.totalOrders}
-          badge={`${bulkCount} Bulk`}
-          subtitle={`${kpis.activeOrders} active • ${kpis.pendingOrders} pending`}
+          badge={`${bulkCount} ${t('Bulk', 'மொத்தம்')}`}
+          subtitle={orderStatusLabel}
           icon={<ShoppingBag />}
           to="/orders"
         />
         <KPICard
           title="Active Production Batches"
           value={kpis.activeProductionBatches}
-          badge={productionAnalytics.delayedBatches > 0 ? `${productionAnalytics.delayedBatches} delayed` : 'On track'}
-          subtitle={`${productionAnalytics.completionPercentage}% verified unit completion`}
+          badge={
+            productionAnalytics.delayedBatches > 0
+              ? `${productionAnalytics.delayedBatches} ${t('delayed', 'தாமதம்')}`
+              : t('On Track')
+          }
+          subtitle={`${productionAnalytics.completionPercentage}% ${t('verified unit completion', 'சரிபார்க்கப்பட்ட அலகு முடிவு')}`}
           icon={<Factory />}
           accent={productionAnalytics.delayedBatches > 0 ? 'warning' : 'primary'}
           to="/production/batches"
@@ -158,8 +164,8 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           title="Completed Orders"
           value={kpis.completedOrders}
-          badge={`${fulfillmentRate}% rate`}
-          subtitle={`${kpis.pendingOrders} orders awaiting material/action`}
+          badge={`${fulfillmentRate}% ${t('rate', 'விகிதம்')}`}
+          subtitle={`${kpis.pendingOrders} ${t('orders awaiting material/action', 'பொருள்/நடவடிக்கை காத்திருக்கும் ஆர்டர்கள்')}`}
           icon={<CheckCircle2 />}
           accent="success"
           to="/orders"
@@ -167,8 +173,8 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           title="Registered Artisans"
           value={kpis.registeredArtisans}
-          badge={`Avg ${artisanOverview.averageRating}`}
-          subtitle={`${artisanOverview.availableArtisans} available • ${artisanOverview.activeArtisans} active`}
+          badge={`${t('Avg', 'சராசரி')} ${artisanOverview.averageRating}`}
+          subtitle={`${artisanOverview.availableArtisans} ${t('available')} • ${artisanOverview.activeArtisans} ${t('active')}`}
           icon={<Users />}
           to="/artisans"
         />
@@ -176,7 +182,7 @@ export const DashboardPage: React.FC = () => {
           title="Active Orders"
           value={kpis.activeOrders}
           badge="In Progress"
-          subtitle={`${bulkCount} enterprise bulk • ${individualCount} individual`}
+          subtitle={`${bulkCount} ${t('enterprise bulk', 'நிறுவன மொத்தம்')} • ${individualCount} ${t('individual', 'தனிப்பட்ட')}`}
           icon={<Clock />}
           to="/orders"
         />
@@ -184,7 +190,7 @@ export const DashboardPage: React.FC = () => {
           title="Pending Orders"
           value={kpis.pendingOrders}
           badge={kpis.pendingOrders > 0 ? 'Action Needed' : 'Clear'}
-          subtitle={`${productionAnalytics.upcomingDeadlines.length} upcoming deadline(s)`}
+          subtitle={`${productionAnalytics.upcomingDeadlines.length} ${t('upcoming deadline(s)', 'வரவிருக்கும் காலக்கெடு')}`}
           accent={kpis.pendingOrders > 0 ? 'warning' : 'success'}
           icon={<AlertTriangle />}
           to="/orders"
@@ -192,8 +198,8 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           title="Total Revenue"
           value={formatCurrency(kpis.totalRevenue)}
-          badge={`${revenueReport?.grossMarginPct ?? 0}% margin`}
-          subtitle={`${formatCurrency(revenueReport?.collectedCash ?? 0)} cash collected`}
+          badge={`${revenueReport?.grossMarginPct ?? 0}% ${t('margin', 'லாபம்')}`}
+          subtitle={`${formatCurrency(revenueReport?.collectedCash ?? 0)} ${t('cash collected', 'ரொக்கம் வசூல்')}`}
           accent="success"
           icon={<IndianRupee />}
           to="/analytics"
@@ -202,7 +208,7 @@ export const DashboardPage: React.FC = () => {
           title="Pending Payments"
           value={formatCurrency(kpis.pendingPayments)}
           badge="Due Balance"
-          subtitle={`${formatCurrency(revenueReport?.pendingReceivables ?? 0)} customer • ${formatCurrency(revenueReport?.pendingArtisanWages ?? 0)} artisan`}
+          subtitle={`${formatCurrency(revenueReport?.pendingReceivables ?? 0)} ${t('customer', 'வாடிக்கையாளர்')} • ${formatCurrency(revenueReport?.pendingArtisanWages ?? 0)} ${t('artisan')}`}
           accent="warning"
           icon={<IndianRupee />}
           to="/finance"
@@ -218,11 +224,11 @@ export const DashboardPage: React.FC = () => {
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" onClick={handleDownloadRevenueReport}>
-                  <Download className="h-3.5 w-3.5" /> Export Revenue CSV
+                  <Download className="h-3.5 w-3.5" /> {t('Export Revenue CSV', 'வருவாய் CSV ஏற்றுமதி')}
                 </Button>
                 <Link to="/analytics">
                   <Button size="sm">
-                    <TrendingUp className="h-3.5 w-3.5" /> Full Analytics Report
+                    <TrendingUp className="h-3.5 w-3.5" /> {t('Full Analytics Report')}
                   </Button>
                 </Link>
               </div>
@@ -231,34 +237,46 @@ export const DashboardPage: React.FC = () => {
           <CardBody>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <div className="rounded-lg border border-[#EDE5EC] bg-[#FAF7F9] px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Gross Order Revenue</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">
+                  {t('Gross Order Revenue', 'மொத்த ஆர்டர் வருவாய்')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{formatCurrency(revenueReport.totalRevenue)}</p>
-                <p className="mt-0.5 text-[11px] text-[#746773]">Bulk: {formatCurrency(revenueReport.bulkRevenue)}</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">{t('Bulk', 'மொத்தம்')}: {formatCurrency(revenueReport.bulkRevenue)}</p>
               </div>
               <div className="rounded-lg border border-[#D5ECDF] bg-[#F4FBF7] px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">Cash Collected</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">
+                  {t('Cash Collected', 'வசூலித்த தொகை')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#1E7E47] tabular-nums">{formatCurrency(revenueReport.collectedCash)}</p>
-                <p className="mt-0.5 text-[11px] text-[#4C7F61]">Individual: {formatCurrency(revenueReport.individualRevenue)}</p>
+                <p className="mt-0.5 text-[11px] text-[#4C7F61]">{t('Individual', 'தனிப்பட்ட')}: {formatCurrency(revenueReport.individualRevenue)}</p>
               </div>
               <div className="rounded-lg border border-[#F3DFB4] bg-[#FEF9EE] px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">Receivables Pending</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">
+                  {t('Receivables Pending', 'வரவேண்டிய நிலுவை')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#9A600D] tabular-nums">{formatCurrency(revenueReport.pendingReceivables)}</p>
-                <p className="mt-0.5 text-[11px] text-[#9A600D]">Awaiting milestone/final pay</p>
+                <p className="mt-0.5 text-[11px] text-[#9A600D]">{t('Awaiting settlement', 'கட்டணம் காத்திருப்பு')}</p>
               </div>
               <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Recorded Costs</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">
+                  {t('Recorded Costs', 'பதிவான செலவுகள்')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{formatCurrency(revenueReport.totalExpenses)}</p>
-                <p className="mt-0.5 text-[11px] text-[#746773]">Wages + Procurement + Ops</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">{t('Wages + Procurement + Ops', 'ஊதியம் + கொள்முதல் + நிர்வாகம்')}</p>
               </div>
               <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Artisan Wages Due</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">
+                  {t('Artisan Wages Due', 'கைவினைஞர் ஊதிய நிலுவை')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#8E2485] tabular-nums">{formatCurrency(revenueReport.pendingArtisanWages)}</p>
-                <p className="mt-0.5 text-[11px] text-[#746773]">Total wages: {formatCurrency(revenueReport.artisanWages)}</p>
+                <p className="mt-0.5 text-[11px] text-[#746773]">{t('Total wages', 'மொத்த ஊதியம்')}: {formatCurrency(revenueReport.artisanWages)}</p>
               </div>
               <div className="rounded-lg border border-[#EAD3E7] bg-[#F7EDF6] px-3.5 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">Est. Gross Contribution</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">
+                  {t('Est. Gross Contribution', 'மதிப்பிடப்பட்ட மொத்த லாபம்')}
+                </p>
                 <p className="mt-1 text-base font-bold text-[#7D1E75] tabular-nums">{formatCurrency(revenueReport.grossContribution)}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#8E2485]">Margin: {revenueReport.grossMarginPct}%</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#8E2485]">{t('Margin', 'வரம்பு')}: {revenueReport.grossMarginPct}%</p>
               </div>
             </div>
           </CardBody>

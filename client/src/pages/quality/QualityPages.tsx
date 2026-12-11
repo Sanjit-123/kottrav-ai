@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Upload, CheckCircle2 } from 'lucide-react';
-import { apiFetch, getStoredToken } from '../../services/api';
+import { Plus, Upload, CheckCircle2, Sparkles } from 'lucide-react';
+import { API_BASE, apiFetch, getStoredToken } from '../../services/api';
+import { analyzeInspectionPhoto, CvPreScreenResult } from '../../utils/cvInspector';
 import { useToast } from '../../context/ToastContext';
 import { KPICard } from '../../components/common/KPICard';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
@@ -10,9 +11,11 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { LoadingState, ErrorState } from '../../components/common/StateViews';
 import { formatDate, formatNumber } from '../../utils/format';
+import { useLanguage } from '../../utils/i18n';
 
 export const QualityControlPage: React.FC = () => {
   const { notify } = useToast();
+  const { t } = useLanguage();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [batchId, setBatchId] = useState('');
@@ -24,6 +27,8 @@ export const QualityControlPage: React.FC = () => {
   const [finalDecision, setFinalDecision] = useState<'approved' | 'partial_rework' | 'rejected'>('approved');
   const [feedbackScore, setFeedbackScore] = useState(92);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [cvResult, setCvResult] = useState<CvPreScreenResult | null>(null);
+  const [cvScanning, setCvScanning] = useState(false);
   const [notes, setNotes] = useState('');
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -39,9 +44,18 @@ export const QualityControlPage: React.FC = () => {
   const activeBatchId = batchId || batches[0]?._id || '';
 
   const uploadPhoto = async (file: File) => {
+    setCvScanning(true);
+    try {
+      const preScreen = await analyzeInspectionPhoto(file);
+      setCvResult(preScreen);
+    } catch {
+      // Optional visual pre-screen should never block upload
+    } finally {
+      setCvScanning(false);
+    }
     const fd = new FormData();
     fd.append('photo', file);
-    const res = await fetch('/api/quality/upload-photo', {
+    const res = await fetch(`${API_BASE}/quality/upload-photo`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${getStoredToken() || ''}` },
       body: fd,
@@ -49,7 +63,7 @@ export const QualityControlPage: React.FC = () => {
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Upload failed');
     setPhotos((prev) => [...prev, json.url]);
-    notify('Inspection photo attached');
+    notify('Inspection photo analyzed & attached');
   };
 
   const createMut = useMutation({
@@ -76,6 +90,7 @@ export const QualityControlPage: React.FC = () => {
       );
       setOpen(false);
       setPhotos([]);
+      setCvResult(null);
       qc.invalidateQueries({ queryKey: ['quality'] });
       qc.invalidateQueries({ queryKey: ['batches-qa'] });
     },
@@ -104,9 +119,9 @@ export const QualityControlPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#2A1F29]">Quality Control & Inspections</h1>
+          <h1 className="text-xl font-bold text-[#2A1F29]">{t('Quality Control & Inspections')}</h1>
           <p className="text-xs text-[#746773]">
-            Supervisor-verified batch inspections, defect tracking, rework, and dynamic rating updates.
+            {t('Supervisor-verified batch inspections, defect tracking, rework, and dynamic rating updates.')}
           </p>
         </div>
         <Button
@@ -124,7 +139,7 @@ export const QualityControlPage: React.FC = () => {
             setOpen(true);
           }}
         >
-          <Plus className="h-4 w-4" /> Conduct Inspection
+          <Plus className="h-4 w-4" /> {t('Conduct Inspection')}
         </Button>
       </div>
 
@@ -141,13 +156,13 @@ export const QualityControlPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
               <tr>
-                <th className="px-4 py-3">Inspection #</th>
-                <th className="px-4 py-3">Batch & Order</th>
-                <th className="px-4 py-3">Artisan</th>
-                <th className="px-4 py-3">Inspected / Appr / Rej</th>
-                <th className="px-4 py-3">Acceptance</th>
-                <th className="px-4 py-3">Defect & Rework</th>
-                <th className="px-4 py-3">Decision</th>
+                <th className="px-4 py-3">{t('Inspection #', 'ஆய்வு எண்')}</th>
+                <th className="px-4 py-3">{t('Batch & Order', 'தொகுதி & ஆர்டர்')}</th>
+                <th className="px-4 py-3">{t('Artisan')}</th>
+                <th className="px-4 py-3">{t('Inspected / Appr / Rej', 'ஆய்வு / ஏற்பு / நிராகரிப்பு')}</th>
+                <th className="px-4 py-3">{t('Acceptance', 'ஏற்பு')}</th>
+                <th className="px-4 py-3">{t('Defect & Rework')}</th>
+                <th className="px-4 py-3">{t('Decision', 'முடிவு')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE1E8]">
@@ -315,10 +330,16 @@ export const QualityControlPage: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="text-xs font-medium">Inspection Photo (Optional)</label>
+            <label className="text-xs font-medium">Inspection Photo & AI Visual Pre-Screen (Optional)</label>
             <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[#EAE1E8] px-3 py-2 text-xs text-[#746773] hover:bg-[#FAF7F2]">
               <Upload className="h-4 w-4" />
-              <span>{photos.length > 0 ? `${photos.length} photo(s) attached` : 'Upload PNG/JPG photo'}</span>
+              <span>
+                {cvScanning
+                  ? 'Analyzing surface finish & crack edges...'
+                  : photos.length > 0
+                    ? `${photos.length} photo(s) attached`
+                    : 'Upload PNG/JPG product photo for CV Pre-Screen'}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -329,6 +350,52 @@ export const QualityControlPage: React.FC = () => {
                 }}
               />
             </label>
+            {cvResult && (
+              <div className="mt-2.5 rounded-lg border border-[#EAD3E7] bg-[#FAF6FA] p-3 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={cvResult.previewDataUrl}
+                      alt="Inspection sample"
+                      className="h-12 w-12 rounded-md border border-[#EAE1E8] object-cover"
+                    />
+                    <div>
+                      <div className="flex items-center gap-1.5 font-semibold text-[#2A1F29]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#8E2485]" />
+                        <span>AI Visual Pre-Screen: {cvResult.overallStatus}</span>
+                      </div>
+                      <p className="text-[11px] text-[#746773]">
+                        Edge/Crack: {cvResult.metrics.edgeCrackDensity}% • Surface Variance: {cvResult.metrics.surfaceVariance} • Color Spread: {cvResult.metrics.colorSpread}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setDefectCategory(cvResult.suggestedDefectCategory);
+                      setDefectSeverity(cvResult.suggestedSeverity);
+                      setFinalDecision(cvResult.suggestedDecision);
+                      setNotes(
+                        `[CV Pre-Screen: ${cvResult.overallStatus}] ${cvResult.detectedIssues.join('; ')}. ${cvResult.recommendation}`
+                      );
+                      notify('Applied AI visual pre-screen suggestions — verify quantities before submit');
+                    }}
+                  >
+                    Apply Suggestions
+                  </Button>
+                </div>
+                <ul className="mt-2 list-disc space-y-0.5 pl-4 text-[11px] text-[#5A4D58]">
+                  {cvResult.detectedIssues.map((issue, idx) => (
+                    <li key={idx}>{issue}</li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-[10px] text-[#746773]">
+                  Recommendation: {cvResult.recommendation} (Supervisor holds final decision.)
+                </p>
+              </div>
+            )}
           </div>
           <div>
             <label className="text-xs font-medium">Inspector Notes</label>

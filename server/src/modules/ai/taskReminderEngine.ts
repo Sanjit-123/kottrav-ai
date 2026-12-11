@@ -68,9 +68,13 @@ export async function getTaskRemindersForUser(
           id: `delay-${w.batchId}`,
           urgency: 'high',
           category: 'overdue',
-          title: `Overdue: ${w.batchNumber} (${w.artisanName})`,
-          message: `${w.pendingQuantity} pending unit(s) of ${w.productName} crossed deadline (${dueStr}). Follow up with ${w.artisanName} or reallocate.`,
-          actionLabel: 'Remind Artisan',
+          title: isTa
+            ? `காலதாமதம்: ${w.batchNumber} (${w.artisanName})`
+            : `Overdue: ${w.batchNumber} (${w.artisanName})`,
+          message: isTa
+            ? `${w.productName} பணியின் ${w.pendingQuantity} அலகுகள் காலக்கெடு (${dueStr}) கடந்துவிட்டன. ${w.artisanName}-ஐ தொடர்பு கொள்ளவும்.`
+            : `${w.pendingQuantity} pending unit(s) of ${w.productName} crossed deadline (${dueStr}). Follow up with ${w.artisanName} or reallocate.`,
+          actionLabel: isTa ? 'நினைவூட்டல் அனுப்பு' : 'Remind Artisan',
           actionPath: '/workforce-analytics',
           batchId: w.batchId,
           batchNumber: w.batchNumber,
@@ -84,9 +88,11 @@ export async function getTaskRemindersForUser(
           id: `rework-${w.batchId}`,
           urgency: 'high',
           category: 'rework',
-          title: `Rework Required: ${w.batchNumber}`,
-          message: `${w.rejectedQuantity || w.pendingQuantity} unit(s) require rework by ${w.artisanName} on ${w.productName}.`,
-          actionLabel: 'Remind Artisan',
+          title: isTa ? `மீள்வேலை தேவை: ${w.batchNumber}` : `Rework Required: ${w.batchNumber}`,
+          message: isTa
+            ? `${w.artisanName} (${w.productName}) பணியில் ${w.rejectedQuantity || w.pendingQuantity} அலகுகளுக்கு மீள்வேலை தேவை.`
+            : `${w.rejectedQuantity || w.pendingQuantity} unit(s) require rework by ${w.artisanName} on ${w.productName}.`,
+          actionLabel: isTa ? 'நினைவூட்டல் அனுப்பு' : 'Remind Artisan',
           actionPath: '/workforce-analytics',
           batchId: w.batchId,
           batchNumber: w.batchNumber,
@@ -100,9 +106,13 @@ export async function getTaskRemindersForUser(
           id: `verify-${w.batchId}`,
           urgency: 'medium',
           category: 'awaiting_verification',
-          title: `Verify Work: ${w.batchNumber} (${w.artisanName})`,
-          message: `${w.completedQuantity} unit(s) submitted by ${w.artisanName} are waiting for supervisor verification.`,
-          actionLabel: 'Verify Now',
+          title: isTa
+            ? `சரிபார்க்கவும்: ${w.batchNumber} (${w.artisanName})`
+            : `Verify Work: ${w.batchNumber} (${w.artisanName})`,
+          message: isTa
+            ? `${w.artisanName} சமர்ப்பித்த ${w.completedQuantity} அலகுகள் சரிபார்ப்புக்குக் காத்திருக்கின்றன.`
+            : `${w.completedQuantity} unit(s) submitted by ${w.artisanName} are waiting for supervisor verification.`,
+          actionLabel: isTa ? 'இப்போது சரிபார்' : 'Verify Now',
           actionPath: '/workforce-analytics',
           batchId: w.batchId,
           batchNumber: w.batchNumber,
@@ -116,9 +126,13 @@ export async function getTaskRemindersForUser(
           id: `soon-${w.batchId}`,
           urgency: 'medium',
           category: 'approaching_deadline',
-          title: `Due Soon (${dueStr}): ${w.batchNumber}`,
-          message: `${w.artisanName} has ${w.pendingQuantity} pending unit(s) on ${w.productName}. Send a gentle nudge before deadline.`,
-          actionLabel: 'Remind Artisan',
+          title: isTa
+            ? `கெடு நெருங்குகிறது (${dueStr}): ${w.batchNumber}`
+            : `Due Soon (${dueStr}): ${w.batchNumber}`,
+          message: isTa
+            ? `${w.artisanName} (${w.productName}) பணியில் ${w.pendingQuantity} அலகுகள் நிலுவையில் உள்ளன. கெடுவுக்கு முன் நினைவூட்டவும்.`
+            : `${w.artisanName} has ${w.pendingQuantity} pending unit(s) on ${w.productName}. Send a gentle nudge before deadline.`,
+          actionLabel: isTa ? 'நினைவூட்டல் அனுப்பு' : 'Remind Artisan',
           actionPath: '/workforce-analytics',
           batchId: w.batchId,
           batchNumber: w.batchNumber,

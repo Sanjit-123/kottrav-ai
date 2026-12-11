@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Order } from '../../models/Order';
+import { Product } from '../../models/Product';
 import { RawMaterial } from '../../models/RawMaterial';
 import { InventoryTransaction } from '../../models/InventoryTransaction';
 import { Artisan } from '../../models/Artisan';
@@ -157,6 +158,27 @@ router.post('/chat', authenticate, async (req, res, next) => {
           { label: 'Delayed Units', value: overview.delayedWork.toLocaleString('en-IN') },
           { label: 'Awaiting Verify', value: String(s.awaitingVerification) },
           { label: 'Rework', value: String(s.reworkRequired) },
+        ];
+      } else if (/\b(low|productivity|efficiency|bottleneck|working|currently|attention|weak|improve)\b/.test(q)) {
+        const workingCount = artisans.filter((a) => a.isActive).length;
+        const flagged = artisans.filter(
+          (a) => a.delayedWork > 0 || a.efficiencyScore < 82 || a.onTimeScore < 85
+        );
+        const notes = artisans.slice(0, 5).map((a) => {
+          if (a.qualityScore >= 88 && a.delayedWork > 0) {
+            return `${a.name}: high quality (${a.qualityScore}%) but delayed (${a.delayedWork} pending/overdue units)`;
+          }
+          if (a.efficiencyScore < 82) {
+            return `${a.name}: lower efficiency (${a.efficiencyScore}/100, pending ${a.pendingWork} units)`;
+          }
+          return `${a.name}: consistent (${a.overallRating}/100)`;
+        });
+        answer = `${workingCount} of ${overview.totalArtisans} artisans are currently active in ${scope.allowedClusters.join(', ')}. ${flagged.length > 0 ? `Attention needed for ${flagged.length} artisan(s): ${notes.join('; ')}.` : `All active artisans are performing consistently (${notes.join('; ')}).`}`;
+        metrics = [
+          { label: 'Active Artisans', value: `${workingCount}/${overview.totalArtisans}` },
+          { label: 'Needs Attention', value: String(flagged.length) },
+          { label: 'Delayed Units', value: overview.delayedWork.toLocaleString('en-IN') },
+          { label: 'Avg Rating', value: `${overview.averageArtisanRating}/100` },
         ];
       } else if (/\b(artisan|rating|top|perform|score)\b/.test(q)) {
         const top = artisans.slice(0, 3);
@@ -364,8 +386,9 @@ router.post(
 router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'manager', 'cluster_head', 'supervisor', 'super_admin'), async (req, res, next) => {
   try {
     const orgId = req.user!.organizationId!;
-    const [orders, materials, transactions, artisans, batches] = await Promise.all([
-      Order.find({ organizationId: orgId }).populate('productId', 'name').lean(),
+    const [orders, products, materials, transactions, artisans, batches] = await Promise.all([
+      Order.find({ organizationId: orgId }).populate('productId', 'name sku').lean(),
+      Product.find({ organizationId: orgId }).lean(),
       RawMaterial.find({ organizationId: orgId }).lean(),
       InventoryTransaction.find({ organizationId: orgId, type: 'consume' })
         .sort({ createdAt: -1 })
@@ -375,6 +398,7 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
       ProductionBatch.find({ organizationId: orgId })
         .populate('orderId', 'orderNumber deliveryDeadline')
         .populate('artisanId', 'name')
+        .populate('productId', 'name billOfMaterials')
         .lean(),
     ]);
 
@@ -382,6 +406,18 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
     for (const tx of transactions) {
       const k = String(tx.rawMaterialId);
       consumeMap.set(k, (consumeMap.get(k) || 0) + tx.quantity);
+    }
+
+    const theoreticalConsumeMap = new Map<string, number>();
+    for (const b of batches) {
+      const prodObj = b.productId as unknown as { billOfMaterials?: Array<{ rawMaterialId: any; quantityPerUnit: number }> };
+      const unitsMade = b.verifiedQuantity || b.completedQuantity || 0;
+      if (unitsMade > 0 && prodObj?.billOfMaterials) {
+        for (const bom of prodObj.billOfMaterials) {
+          const mk = String(bom.rawMaterialId);
+          theoreticalConsumeMap.set(mk, (theoreticalConsumeMap.get(mk) || 0) + unitsMade * bom.quantityPerUnit);
+        }
+      }
     }
 
     const upcomingDemandMap = new Map<string, number>();
@@ -398,6 +434,7 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
     const inventoryIntelligence = materials.map((m) => {
       const idStr = String(m._id);
       const historicalConsumed = consumeMap.get(idStr) || 0;
+      const theoreticalConsumed = Number((theoreticalConsumeMap.get(idStr) || 0).toFixed(2));
       const upcomingDemand = upcomingDemandMap.get(idStr) || 0;
       const netAfterUpcoming = m.availableQuantity - upcomingDemand;
       const isLow = m.availableQuantity <= m.minimumStockLevel;
@@ -405,6 +442,17 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
       const recommendedPurchaseQty = predictedShortage
         ? Math.ceil(Math.max(m.minimumStockLevel * 2 - netAfterUpcoming, upcomingDemand))
         : 0;
+      const dailyBurnRate = historicalConsumed > 0 ? Number((historicalConsumed / 30).toFixed(2)) : 0;
+      const estimatedDaysRemaining = dailyBurnRate > 0 ? Math.max(0, Math.round(m.availableQuantity / dailyBurnRate)) : null;
+      const wastagePct =
+        theoreticalConsumed > 0 && historicalConsumed > theoreticalConsumed
+          ? Number((((historicalConsumed - theoreticalConsumed) / theoreticalConsumed) * 100).toFixed(1))
+          : 0;
+      const unusualWastage = wastagePct > 15 && historicalConsumed > 5;
+      const advisory =
+        recommendedPurchaseQty > 0
+          ? `Based on upcoming orders (${upcomingDemand} ${m.unit} unreserved) and ${m.availableQuantity} ${m.unit} available, procurement of ${recommendedPurchaseQty} ${m.unit} is recommended.`
+          : `Stock covers upcoming requirements (${m.availableQuantity} ${m.unit} available).`;
 
       return {
         rawMaterialId: idStr,
@@ -415,10 +463,15 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
         reservedQuantity: m.reservedQuantity,
         minimumStockLevel: m.minimumStockLevel,
         historicalConsumed,
+        theoreticalConsumed,
+        wastagePct,
+        unusualWastage,
+        estimatedDaysRemaining,
         upcomingOrderDemand: upcomingDemand,
         riskLevel: m.availableQuantity === 0 ? 'critical' : isLow || predictedShortage ? 'high' : 'healthy',
         recommendedPurchaseQty,
         estimatedPurchaseCost: recommendedPurchaseQty * m.unitPurchasePrice,
+        advisory,
       };
     });
 
@@ -467,21 +520,60 @@ router.get('/intelligence', authenticate, requireTenant, requireRole('owner', 'm
         completedQuantity: b.completedQuantity,
       }));
 
-    const productDemandMap = new Map<string, { productName: string; totalOrdered: number; orderCount: number }>();
-    for (const o of orders) {
-      if (o.status === 'cancelled') continue;
-      const pName = (o.productId as unknown as { name?: string })?.name || 'Product';
-      const cur = productDemandMap.get(pName) || { productName: pName, totalOrdered: 0, orderCount: 0 };
-      cur.totalOrdered += o.quantity;
-      cur.orderCount += 1;
-      productDemandMap.set(pName, cur);
+    const activeProductionMap = new Map<string, number>();
+    for (const b of batches) {
+      if (!['completed', 'cancelled'].includes(b.status)) {
+        const pId = String((b.productId as any)?._id || b.productId || '');
+        const remaining = Math.max(0, b.allocatedQuantity - (b.verifiedQuantity || b.completedQuantity || 0));
+        if (pId) activeProductionMap.set(pId, (activeProductionMap.get(pId) || 0) + remaining);
+      }
     }
 
-    const demandBaseline = Array.from(productDemandMap.values()).map((d) => ({
-      ...d,
-      projectedNextCycleDemand: Math.round(d.totalOrdered * 1.1),
-      methodology: 'Rule-based historical order baseline (+10% growth buffer)',
-    }));
+    const productDemandMap = new Map<
+      string,
+      { productId: string; productName: string; sku: string; totalOrdered: number; orderCount: number }
+    >();
+    for (const p of products) {
+      productDemandMap.set(String(p._id), {
+        productId: String(p._id),
+        productName: p.name,
+        sku: p.sku,
+        totalOrdered: 0,
+        orderCount: 0,
+      });
+    }
+    for (const o of orders) {
+      if (o.status === 'cancelled') continue;
+      const pObj = o.productId as unknown as { _id?: any; name?: string; sku?: string };
+      const pid = String(pObj?._id || o.productId);
+      const cur = productDemandMap.get(pid) || {
+        productId: pid,
+        productName: pObj?.name || 'Product',
+        sku: pObj?.sku || '',
+        totalOrdered: 0,
+        orderCount: 0,
+      };
+      cur.totalOrdered += o.quantity;
+      cur.orderCount += 1;
+      productDemandMap.set(pid, cur);
+    }
+
+    const demandBaseline = Array.from(productDemandMap.values()).map((d) => {
+      const activeBuffer = activeProductionMap.get(d.productId) || 0;
+      const projectedNextCycleDemand = Math.round(d.totalOrdered * 1.15);
+      const recommendedProduceQty = Math.max(0, projectedNextCycleDemand - activeBuffer);
+      return {
+        ...d,
+        activeProductionBuffer: activeBuffer,
+        projectedNextCycleDemand,
+        recommendedProduceQty,
+        recommendation:
+          recommendedProduceQty > 0
+            ? `Produce ${recommendedProduceQty.toLocaleString('en-IN')} units`
+            : 'No extra production needed',
+        methodology: 'Weighted order velocity (+15% pipeline buffer) minus active batch output',
+      };
+    });
 
     res.json({
       inventoryIntelligence,

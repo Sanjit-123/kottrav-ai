@@ -13,6 +13,7 @@ import {
 import { apiFetch, downloadCsv } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useLanguage } from '../../utils/i18n';
 import { KPICard } from '../../components/common/KPICard';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -23,6 +24,7 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 export const AnalyticsPage: React.FC = () => {
   const { user } = useAuth();
   const { notify } = useToast();
+  const { t } = useLanguage();
   const canExportRevenue = Boolean(user && ['owner', 'super_admin'].includes(user.role));
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -58,15 +60,18 @@ export const AnalyticsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#2A1F29]">Admin Revenue & Analytics Report</h1>
+          <h1 className="text-xl font-bold text-[#2A1F29]">{t('Admin Revenue & Analytics Report')}</h1>
           <p className="text-xs text-[#746773]">
-            Verified revenue, cash collections, cost breakdown, production telemetry, artisan performance, and CSV exports.
+            {t(
+              'Verified revenue, cash collections, cost breakdown, production telemetry, artisan performance, and CSV exports.',
+              'சரிபார்க்கப்பட்ட வருவாய், வசூல், செலவு விவரம், உற்பத்தி தரவு, கைவினைஞர் செயல்திறன் & CSV ஏற்றுமதி.'
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           {canExportRevenue && (
             <Button size="sm" onClick={() => handleExport('revenue')}>
-              <Download className="h-3.5 w-3.5" /> Export Revenue Report
+              <Download className="h-3.5 w-3.5" /> {t('Export Revenue Report', 'வருவாய் அறிக்கை ஏற்றுமதி')}
             </Button>
           )}
           {['orders', 'artisans', 'inventory', ...(canExportRevenue ? ['payments'] : [])].map((ds) => (
@@ -75,7 +80,7 @@ export const AnalyticsPage: React.FC = () => {
             </Button>
           ))}
           <Button size="sm" variant="outline" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" /> Print Report
+            <Printer className="h-3.5 w-3.5" /> {t('Print Report')}
           </Button>
         </div>
       </div>
@@ -119,37 +124,37 @@ export const AnalyticsPage: React.FC = () => {
           <CardHeader title="Revenue & Margin Breakdown" subtitle="Revenue vs recorded manufacturing costs" />
           <CardBody className="space-y-2.5 text-xs">
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#746773]">Gross Order Revenue</span>
+              <span className="text-[#746773]">{t('Gross Order Revenue', 'மொத்த ஆர்டர் வருவாய்')}</span>
               <span className="font-bold text-[#2A1F29] tabular-nums">{formatCurrency(financial.revenue)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#746773]">Bulk B2B Revenue</span>
+              <span className="text-[#746773]">{t('Bulk B2B Revenue', 'மொத்த B2B வருவாய்')}</span>
               <span className="font-semibold text-[#8E2485] tabular-nums">{formatCurrency(financial.bulkRevenue ?? 0)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#746773]">Individual B2C Revenue</span>
+              <span className="text-[#746773]">{t('Individual B2C Revenue', 'தனிப்பட்ட B2C வருவாய்')}</span>
               <span className="font-semibold text-[#2A1F29] tabular-nums">{formatCurrency(financial.individualRevenue ?? 0)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#1E7E47]">Cash Collected (Paid)</span>
+              <span className="text-[#1E7E47]">{t('Cash Collected (Paid)', 'வசூலிக்கப்பட்ட ரொக்கம்')}</span>
               <span className="font-bold text-[#1E7E47] tabular-nums">{formatCurrency(financial.collectedCash ?? 0)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#9A600D]">Pending Customer Receivables</span>
+              <span className="text-[#9A600D]">{t('Pending Customer Receivables', 'வரவேண்டிய வாடிக்கையாளர் நிலுவை')}</span>
               <span className="font-bold text-[#9A600D] tabular-nums">{formatCurrency(financial.pendingCustomerCollections)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#746773]">Artisan Wages Recorded</span>
+              <span className="text-[#746773]">{t('Artisan Wages Recorded', 'பதிவான கைவினைஞர் ஊதியம்')}</span>
               <span className="font-medium text-[#2A1F29] tabular-nums">{formatCurrency(financial.artisanWages)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[#F1EBF0] pb-2">
-              <span className="text-[#746773]">Procurement + Operational</span>
+              <span className="text-[#746773]">{t('Procurement + Operational', 'கொள்முதல் + நிர்வாகச் செலவு')}</span>
               <span className="font-medium text-[#2A1F29] tabular-nums">
                 {formatCurrency((financial.procurementExpenses || 0) + (financial.operationalExpenses || 0))}
               </span>
             </div>
             <div className="flex items-center justify-between rounded-lg bg-[#F7EDF6] px-3 py-2 font-bold text-[#7D1E75]">
-              <span>Estimated Gross Contribution ({financial.grossMarginPct ?? 0}%)</span>
+              <span>{t('Estimated Gross Contribution', 'மதிப்பிடப்பட்ட மொத்த பங்களிப்பு')} ({financial.grossMarginPct ?? 0}%)</span>
               <span className="tabular-nums">{formatCurrency(financial.grossContribution)}</span>
             </div>
           </CardBody>
@@ -180,10 +185,10 @@ export const AnalyticsPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
                 <tr>
-                  <th className="px-4 py-2.5">Product</th>
-                  <th className="px-4 py-2.5 text-right">Orders</th>
-                  <th className="px-4 py-2.5 text-right">Units Sold</th>
-                  <th className="px-4 py-2.5 text-right">Revenue</th>
+                  <th className="px-4 py-2.5">{t('Product')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Orders')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Units Sold')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Revenue')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE1E8]">
@@ -210,11 +215,11 @@ export const AnalyticsPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
                 <tr>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Type</th>
-                  <th className="px-4 py-2.5 text-right">Orders</th>
-                  <th className="px-4 py-2.5 text-right">Collected</th>
-                  <th className="px-4 py-2.5 text-right">Total Revenue</th>
+                  <th className="px-4 py-2.5">{t('Customer')}</th>
+                  <th className="px-4 py-2.5">{t('Type')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Orders')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Collected')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Total Revenue')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE1E8]">
@@ -241,15 +246,15 @@ export const AnalyticsPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
                 <tr>
-                  <th className="px-4 py-2.5">Order #</th>
-                  <th className="px-4 py-2.5">Type</th>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Product</th>
-                  <th className="px-4 py-2.5 text-right">Qty</th>
-                  <th className="px-4 py-2.5 text-right">Order Value</th>
-                  <th className="px-4 py-2.5 text-right">Collected</th>
-                  <th className="px-4 py-2.5 text-right">Pending</th>
-                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">{t('Order #')}</th>
+                  <th className="px-4 py-2.5">{t('Type')}</th>
+                  <th className="px-4 py-2.5">{t('Customer')}</th>
+                  <th className="px-4 py-2.5">{t('Product')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Quantity')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Order Value')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Collected')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Pending', 'நிலுவை')}</th>
+                  <th className="px-4 py-2.5">{t('Status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE1E8]">
@@ -295,11 +300,11 @@ export const AnalyticsPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
                 <tr>
-                  <th className="px-4 py-2.5">Material</th>
-                  <th className="px-4 py-2.5">Available</th>
-                  <th className="px-4 py-2.5">Reserved</th>
-                  <th className="px-4 py-2.5">Consumed</th>
-                  <th className="px-4 py-2.5">Stock Value</th>
+                  <th className="px-4 py-2.5">{t('Material')}</th>
+                  <th className="px-4 py-2.5">{t('Available')}</th>
+                  <th className="px-4 py-2.5">{t('Reserved')}</th>
+                  <th className="px-4 py-2.5">{t('Consumed')}</th>
+                  <th className="px-4 py-2.5">{t('Stock Value')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE1E8]">

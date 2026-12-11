@@ -73,6 +73,12 @@ function detectIntent(q: string, prevTopic?: string): string {
     return 'low_stock';
   }
   if (/\b(customer|customers|client|clients|contribute)\b/.test(q)) return 'top_customers';
+  if (
+    /\bproduct(s)?\b/.test(q) &&
+    /\b(poor|poorly|low|lowest|declin|slow|underperform|least|worst)\b/.test(q)
+  ) {
+    return 'poor_products';
+  }
   if (/\bproduct(s)?\b/.test(q) && /\b(revenue|selling|top|highest|most)\b/.test(q)) {
     return 'top_products';
   }
@@ -256,6 +262,26 @@ export async function runBusinessChatQuery(req: BusinessChatRequest): Promise<Bu
       table = {
         columns: ['Product', 'SKU', 'Units Sold', 'Revenue', 'Orders'],
         rows: analytics.products.map((p) => [p.name, p.sku, p.unitsSold, inr(p.revenue), p.ordersCount]),
+      };
+      break;
+    }
+
+    case 'poor_products': {
+      const sortedAsc = [...analytics.products].sort((a, b) => a.revenue - b.revenue);
+      const lagging = sortedAsc.slice(0, 5);
+      const bottom = lagging[0];
+      answer = bottom
+        ? `For ${analytics.timePeriod.label}, the lowest-performing product is ${bottom.name} (${bottom.sku}) with ${inr(bottom.revenue)} revenue across ${bottom.unitsSold.toLocaleString('en-IN')} unit(s) and ${bottom.ordersCount} order(s). Consider shifting active artisan capacity toward faster-moving SKUs or reviewing pricing/catalog visibility.`
+        : `No product catalog records were found for ${analytics.timePeriod.label}.`;
+      calculationBasis = 'Sorted non-cancelled Order revenue and units sold in ascending order across organization SKUs.';
+      metrics = lagging.slice(0, 3).map((p) => ({
+        label: p.name,
+        value: inr(p.revenue),
+        subtext: `${p.unitsSold.toLocaleString('en-IN')} units • ${p.ordersCount} orders`,
+      }));
+      table = {
+        columns: ['Product', 'SKU', 'Units Sold', 'Revenue', 'Orders'],
+        rows: lagging.map((p) => [p.name, p.sku, p.unitsSold, inr(p.revenue), p.ordersCount]),
       };
       break;
     }

@@ -11,7 +11,8 @@ export function formatDate(dateInput: string | Date | undefined | null): string 
   if (!dateInput) return '—';
   const d = new Date(dateInput);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-IN', {
+  const isTa = typeof window !== 'undefined' && localStorage.getItem('kottrav_language') === 'ta';
+  return d.toLocaleDateString(isTa ? 'ta-IN' : 'en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

@@ -48,7 +48,8 @@ const MONITORING_BADGE_MAP: Record<string, string> = {
 
 export const WorkforceIntelligencePage: React.FC = () => {
   const { notify } = useToast();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const isTa = lang === 'ta';
   const qc = useQueryClient();
 
   const [cluster, setCluster] = useState('all');
@@ -188,18 +189,18 @@ export const WorkforceIntelligencePage: React.FC = () => {
             </h1>
           </div>
           <p className="text-xs text-[#746773]">
-            Authorized Scope:{' '}
+            {t('Authorized Scope:', 'அங்கீகரிக்கப்பட்ட வரம்பு:')}{' '}
             <strong className="text-[#8E2485]">{scope.allowedClusters.join(', ')}</strong> •{' '}
-            {scope.timePeriod}
+            {t(scope.timePeriod)}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button size="sm" onClick={handleExportArtisanReport}>
-            <Download className="h-3.5 w-3.5" /> Export Artisan Report (CSV)
+            <Download className="h-3.5 w-3.5" /> {t('Export Artisan Report (CSV)')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" /> Print Report
+            <Printer className="h-3.5 w-3.5" /> {t('Print Report')}
           </Button>
           <Button
             size="sm"
@@ -209,11 +210,11 @@ export const WorkforceIntelligencePage: React.FC = () => {
               setEscalateOpen(true);
             }}
           >
-            <Flag className="h-3.5 w-3.5" /> Escalate / Request Reallocation
+            <Flag className="h-3.5 w-3.5" /> {t('Escalate / Request Reallocation')}
           </Button>
           <Link to="/quality">
             <Button size="sm" variant="outline">
-              Quality Inspections
+              {t('Quality Inspections')}
             </Button>
           </Link>
         </div>
@@ -225,7 +226,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search artisan name or code..."
+            placeholder={t('Search artisan name or code...', 'கைவினைஞர் பெயர் அல்லது குறியீட்டைத் தேடுங்கள்...')}
             className="rounded-lg border border-[#EAE1E8] px-3 py-1.5 text-xs"
           />
           <select
@@ -233,7 +234,9 @@ export const WorkforceIntelligencePage: React.FC = () => {
             onChange={(e) => setCluster(e.target.value)}
             className="rounded-lg border border-[#EAE1E8] bg-white px-3 py-1.5 text-xs"
           >
-            {scope.availableClusterFilters.length > 1 && <option value="all">All Allowed Clusters</option>}
+            {scope.availableClusterFilters.length > 1 && (
+              <option value="all">{t('All Allowed Clusters', 'அனைத்து தொகுப்புகள்')}</option>
+            )}
             {scope.availableClusterFilters.map((c: string) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -243,38 +246,38 @@ export const WorkforceIntelligencePage: React.FC = () => {
             onChange={(e) => setMinRating(e.target.value)}
             className="rounded-lg border border-[#EAE1E8] bg-white px-3 py-1.5 text-xs"
           >
-            <option value="">All Ratings</option>
-            <option value="90">Rating 90+</option>
-            <option value="85">Rating 85+</option>
-            <option value="75">Rating 75+</option>
+            <option value="">{t('All Ratings', 'அனைத்து மதிப்பீடுகள்')}</option>
+            <option value="90">{t('Rating 90+', 'மதிப்பீடு 90+')}</option>
+            <option value="85">{t('Rating 85+', 'மதிப்பீடு 85+')}</option>
+            <option value="75">{t('Rating 75+', 'மதிப்பீடு 75+')}</option>
           </select>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-lg border border-[#EAE1E8] bg-white px-3 py-1.5 text-xs"
           >
-            <option value="">All Statuses</option>
-            <option value="active">Active (Available/Busy)</option>
-            <option value="inactive">Inactive / Suspended</option>
+            <option value="">{t('All Statuses')}</option>
+            <option value="active">{t('Active (Available/Busy)', 'செயலில் (கிடைக்கும்/பணியில்)')}</option>
+            <option value="inactive">{t('Inactive / Suspended', 'செயலற்றது / இடைநிறுத்தம்')}</option>
           </select>
           <select
             value={granularity}
             onChange={(e) => setGranularity(e.target.value)}
             className="rounded-lg border border-[#EAE1E8] bg-white px-3 py-1.5 text-xs"
           >
-            <option value="all">All Dates</option>
-            <option value="weekly">Last 7 Days</option>
-            <option value="monthly">This Month</option>
-            <option value="quarterly">This Quarter</option>
+            <option value="all">{t('All Dates', 'அனைத்து தேதிகள்')}</option>
+            <option value="weekly">{t('Last 7 Days')}</option>
+            <option value="monthly">{t('This Month')}</option>
+            <option value="quarterly">{t('This Quarter')}</option>
           </select>
           <div className="flex items-center gap-3 text-xs">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={hasPending} onChange={(e) => setHasPending(e.target.checked)} />
-              Pending
+              {t('Pending', 'நிலுவை')}
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={hasDelayed} onChange={(e) => setHasDelayed(e.target.checked)} />
-              Delayed
+              {t('Delayed')}
             </label>
           </div>
         </div>
@@ -285,30 +288,46 @@ export const WorkforceIntelligencePage: React.FC = () => {
         <KPICard
           title="Total Artisans"
           value={overview.totalArtisans}
-          badge={`${overview.capacityUtilizationPct}% Utilized`}
-          subtitle={`${overview.activeArtisans} active in ${scope.allowedClusters.join(', ')}`}
+          badge={isTa ? `${overview.capacityUtilizationPct}% பயன்பாடு` : `${overview.capacityUtilizationPct}% Utilized`}
+          subtitle={
+            isTa
+              ? `${scope.allowedClusters.join(', ')} தொகுப்பில் ${overview.activeArtisans} செயலில்`
+              : `${overview.activeArtisans} active in ${scope.allowedClusters.join(', ')}`
+          }
           icon={<Users />}
         />
         <KPICard
           title="Active Artisans"
           value={overview.activeArtisans}
           badge="Ready / Busy"
-          subtitle={`${Math.max(0, overview.totalArtisans - overview.activeArtisans)} unavailable or off-duty`}
+          subtitle={
+            isTa
+              ? `${Math.max(0, overview.totalArtisans - overview.activeArtisans)} பேர் கிடைக்கவில்லை`
+              : `${Math.max(0, overview.totalArtisans - overview.activeArtisans)} unavailable or off-duty`
+          }
           icon={<CheckCircle2 />}
           accent="success"
         />
         <KPICard
           title="Assigned Work"
           value={formatNumber(overview.assignedWork)}
-          badge={`${completionPct}% done`}
-          subtitle={`Completed: ${formatNumber(overview.completedWork)} units`}
+          badge={isTa ? `${completionPct}% முடிவு` : `${completionPct}% done`}
+          subtitle={
+            isTa
+              ? `முடிந்தது: ${formatNumber(overview.completedWork)} அலகுகள்`
+              : `Completed: ${formatNumber(overview.completedWork)} units`
+          }
           icon={<Hammer />}
         />
         <KPICard
           title="Completed Work (Verified)"
           value={formatNumber(overview.completedWork)}
           badge="Supervisor Verified"
-          subtitle={`${formatNumber(overview.pendingWork)} units still remaining`}
+          subtitle={
+            isTa
+              ? `மீதமுள்ள வேலை: ${formatNumber(overview.pendingWork)} அலகுகள்`
+              : `${formatNumber(overview.pendingWork)} units still remaining`
+          }
           icon={<PackageCheck />}
           accent="success"
         />
@@ -316,7 +335,11 @@ export const WorkforceIntelligencePage: React.FC = () => {
           title="Pending Work"
           value={formatNumber(overview.pendingWork)}
           badge="Open Balance"
-          subtitle={`${pendingWorkMonitoring.items?.length || 0} active cluster batches`}
+          subtitle={
+            isTa
+              ? `${pendingWorkMonitoring.items?.length || 0} செயலில் உள்ள தொகுதிகள்`
+              : `${pendingWorkMonitoring.items?.length || 0} active cluster batches`
+          }
           icon={<Clock />}
           accent="warning"
         />
@@ -324,7 +347,11 @@ export const WorkforceIntelligencePage: React.FC = () => {
           title="Delayed Work"
           value={formatNumber(overview.delayedWork)}
           badge={overview.delayedWork > 0 ? 'At Risk' : 'On Schedule'}
-          subtitle={overview.delayedWork > 0 ? 'Requires supervisor follow-up' : 'Zero overdue cluster units'}
+          subtitle={
+            overview.delayedWork > 0
+              ? t('Requires supervisor follow-up', 'மேற்பார்வையாளர் கண்காணிப்பு தேவை')
+              : t('Zero overdue cluster units', 'தாமதமான அலகுகள் எதுவும் இல்லை')
+          }
           icon={<AlertTriangle />}
           accent={overview.delayedWork > 0 ? 'danger' : 'success'}
         />
@@ -332,14 +359,22 @@ export const WorkforceIntelligencePage: React.FC = () => {
           title="Avg Artisan Rating"
           value={`${overview.averageArtisanRating}/100`}
           badge="Weighted 100-pt"
-          subtitle={`Quality avg ${avgQualityScore} • On-Time avg ${avgOnTimeScore}`}
+          subtitle={
+            isTa
+              ? `தரம் ${avgQualityScore} • நேரத்திற்கு ${avgOnTimeScore}`
+              : `Quality avg ${avgQualityScore} • On-Time avg ${avgOnTimeScore}`
+          }
           icon={<Award />}
         />
         <KPICard
           title="Quality Pass Rate"
           value={`${overview.qualityPassRate}%`}
           badge="Inspected"
-          subtitle={`Cluster efficiency avg: ${avgEfficiencyScore}/100`}
+          subtitle={
+            isTa
+              ? `தொகுப்பு செயல்திறன் சராசரி: ${avgEfficiencyScore}/100`
+              : `Cluster efficiency avg: ${avgEfficiencyScore}/100`
+          }
           icon={<ShieldCheck />}
           accent="success"
         />
@@ -349,43 +384,63 @@ export const WorkforceIntelligencePage: React.FC = () => {
       <Card>
         <CardHeader
           title="Cluster Artisan Analytics Report"
-          subtitle={`Scoped solely to ${scope.allowedClusters.join(', ')} • Weighted scoring, yield & cluster wage liability`}
+          subtitle={
+            isTa
+              ? `${scope.allowedClusters.join(', ')} வரம்பிற்கு மட்டும் • எடையுள்ள மதிப்பீடு, உற்பத்தி & ஊதியம்`
+              : `Scoped solely to ${scope.allowedClusters.join(', ')} • Weighted scoring, yield & cluster wage liability`
+          }
           action={
             <Button size="sm" variant="outline" onClick={handleExportArtisanReport} className="print:hidden">
-              <Download className="h-3.5 w-3.5" /> Download CSV Report
+              <Download className="h-3.5 w-3.5" /> {t('Download CSV Report')}
             </Button>
           }
         />
         <CardBody>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div className="rounded-lg border border-[#EDE5EC] bg-[#FAF7F9] px-3.5 py-2.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">Cluster Yield Rate</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">
+                {t('Cluster Yield Rate', 'தொகுப்பு உற்பத்தி விகிதம்')}
+              </p>
               <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{completionPct}%</p>
-              <p className="mt-0.5 text-[11px] text-[#746773]">{formatNumber(overview.completedWork)} / {formatNumber(overview.assignedWork)} units</p>
+              <p className="mt-0.5 text-[11px] text-[#746773]">
+                {formatNumber(overview.completedWork)} / {formatNumber(overview.assignedWork)} {t('units', 'அலகுகள்')}
+              </p>
             </div>
             <div className="rounded-lg border border-[#D5ECDF] bg-[#F4FBF7] px-3.5 py-2.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">Cluster Quality Avg (30%)</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#1E7E47]">
+                {t('Cluster Quality Avg (30%)', 'தொகுப்பு தரம் சராசரி (30%)')}
+              </p>
               <p className="mt-1 text-base font-bold text-[#1E7E47] tabular-nums">{avgQualityScore} / 100</p>
-              <p className="mt-0.5 text-[11px] text-[#4C7F61]">Pass Rate: {overview.qualityPassRate}%</p>
+              <p className="mt-0.5 text-[11px] text-[#4C7F61]">
+                {t('Pass Rate:', 'தேர்ச்சி விகிதம்:')} {overview.qualityPassRate}%
+              </p>
             </div>
             <div className="rounded-lg border border-[#EDE5EC] bg-white px-3.5 py-2.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">On-Time Avg (25%)</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#746773]">
+                {t('On-Time Avg (25%)', 'சரியான நேர சராசரி (25%)')}
+              </p>
               <p className="mt-1 text-base font-bold text-[#2A1F29] tabular-nums">{avgOnTimeScore} / 100</p>
-              <p className="mt-0.5 text-[11px] text-[#746773]">Efficiency avg: {avgEfficiencyScore}</p>
+              <p className="mt-0.5 text-[11px] text-[#746773]">
+                {t('Efficiency avg:', 'திறன் சராசரி:')} {avgEfficiencyScore}
+              </p>
             </div>
             <div className="rounded-lg border border-[#F3DFB4] bg-[#FEF9EE] px-3.5 py-2.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">Cluster Wages Pending</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#9A600D]">
+                {t('Cluster Wages Pending', 'நிலுவை தொகுப்பு ஊதியம்')}
+              </p>
               <p className="mt-1 text-base font-bold text-[#9A600D] tabular-nums">
                 {formatCurrency(clusterWagesPending)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#9A600D]">Awaiting settlement</p>
+              <p className="mt-0.5 text-[11px] text-[#9A600D]">{t('Awaiting settlement', 'செலுத்த காத்திருப்பு')}</p>
             </div>
             <div className="rounded-lg border border-[#EAD3E7] bg-[#F7EDF6] px-3.5 py-2.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">Cluster Wages Paid</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#7D1E75]">
+                {t('Cluster Wages Paid', 'செலுத்திய தொகுப்பு ஊதியம்')}
+              </p>
               <p className="mt-1 text-base font-bold text-[#7D1E75] tabular-nums">
                 {formatCurrency(clusterWagesPaid)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#8E2485]">Verified output payouts</p>
+              <p className="mt-0.5 text-[11px] text-[#8E2485]">{t('Verified output payouts', 'சரிபார்க்கப்பட்ட ஊதியம்')}</p>
             </div>
           </div>
         </CardBody>
@@ -401,24 +456,24 @@ export const WorkforceIntelligencePage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
               <tr>
-                <th className="px-4 py-3">Artisan</th>
-                <th className="px-4 py-3 text-right">Assigned</th>
-                <th className="px-4 py-3 text-right">Completed</th>
-                <th className="px-4 py-3 text-right">Pending</th>
-                <th className="px-4 py-3 text-right">Quality</th>
-                <th className="px-4 py-3 text-right">On-Time</th>
-                <th className="px-4 py-3 text-right">Efficiency</th>
-                <th className="px-4 py-3 text-right">Completion</th>
-                <th className="px-4 py-3 text-right">Feedback</th>
-                <th className="px-4 py-3 text-right">Overall</th>
-                <th className="px-4 py-3 text-right">Profile</th>
+                <th className="px-3 py-2.5">{t('Artisan')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Assigned', 'ஒதுக்கீடு')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Completed', 'முடிந்தது')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Pending', 'நிலுவை')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Quality', 'தரம்')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('On-Time', 'சரியான நேரம்')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Efficiency', 'திறன்')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Completion', 'முடிவு விகிதம்')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Feedback', 'கருத்து')}</th>
+                <th className="px-2.5 py-2.5 text-right">{t('Overall', 'மொத்தம்')}</th>
+                <th className="px-3 py-2.5 text-right">{t('Profile', 'சுயவிவரம்')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE1E8]">
               {artisans.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="px-4 py-8 text-center text-[#746773]">
-                    No artisans match the selected cluster or filters.
+                    {t('No artisans match the selected cluster or filters.', 'தேர்ந்தெடுத்த தொகுப்புக்கு கைவினைஞர்கள் இல்லை.')}
                   </td>
                 </tr>
               ) : (
@@ -433,7 +488,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                         {a.name}{' '}
                         {a.isProvisional && (
                           <span className="ml-1 rounded bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] text-[#A8721A]">
-                            Provisional
+                            {t('Provisional', 'தற்காலிக')}
                           </span>
                         )}
                       </p>
@@ -449,7 +504,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                       {formatNumber(a.pendingWork)}
                       {a.delayedWork > 0 && (
                         <span className="block text-[10px] text-[#C94D4D]">
-                          ({a.delayedWork} delayed)
+                          ({a.delayedWork} {t('delayed', 'தாமதம்')})
                         </span>
                       )}
                     </td>
@@ -468,7 +523,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                         to={`/artisans/${a.artisanId}`}
                         className="inline-flex items-center gap-0.5 text-[#8E2485] hover:underline"
                       >
-                        Full <ArrowUpRight className="h-3 w-3" />
+                        {t('Full', 'முழு')} <ArrowUpRight className="h-3 w-3" />
                       </Link>
                     </td>
                   </tr>
@@ -499,13 +554,13 @@ export const WorkforceIntelligencePage: React.FC = () => {
         <CardBody className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {[
-              { key: 'all', label: `All (${pendingWorkMonitoring.items.length})` },
-              { key: 'Delayed', label: `Delayed (${pendingWorkMonitoring.summary.delayed})` },
-              { key: 'Approaching Deadline', label: `Approaching Deadline (${pendingWorkMonitoring.summary.approachingDeadline})` },
-              { key: 'Awaiting Verification', label: `Awaiting Verification (${pendingWorkMonitoring.summary.awaitingVerification})` },
-              { key: 'Rework Required', label: `Rework Required (${pendingWorkMonitoring.summary.reworkRequired})` },
-              { key: 'On Track', label: `On Track (${pendingWorkMonitoring.summary.onTrack})` },
-              { key: 'Completed', label: `Completed (${pendingWorkMonitoring.summary.completed})` },
+              { key: 'all', label: `${t('All', 'அனைத்தும்')} (${pendingWorkMonitoring.items.length})` },
+              { key: 'Delayed', label: `${t('Delayed')} (${pendingWorkMonitoring.summary.delayed})` },
+              { key: 'Approaching Deadline', label: `${t('Approaching Deadline')} (${pendingWorkMonitoring.summary.approachingDeadline})` },
+              { key: 'Awaiting Verification', label: `${t('Awaiting Verification')} (${pendingWorkMonitoring.summary.awaitingVerification})` },
+              { key: 'Rework Required', label: `${t('Rework Required')} (${pendingWorkMonitoring.summary.reworkRequired})` },
+              { key: 'On Track', label: `${t('On Track')} (${pendingWorkMonitoring.summary.onTrack})` },
+              { key: 'Completed', label: `${t('Completed')} (${pendingWorkMonitoring.summary.completed})` },
             ].map((pill) => (
               <button
                 key={pill.key}
@@ -539,7 +594,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                 {visibleWorkItems.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-6 text-center text-[#746773]">
-                      No batches in this monitoring category.
+                      {t('No batches in this monitoring category.', 'இந்த நிலையில் தொகுதிகள் எதுவும் இல்லை.')}
                     </td>
                   </tr>
                 ) : (
@@ -552,7 +607,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                       <td className="px-4 py-2.5">{w.artisanName}</td>
                       <td className="px-4 py-2.5">{w.productName}</td>
                       <td className="px-4 py-2.5">
-                        {w.completedQuantity} / {w.allocatedQuantity} ({w.pendingQuantity} pending)
+                        {w.completedQuantity} / {w.allocatedQuantity} ({w.pendingQuantity} {t('pending')})
                       </td>
                       <td className="px-4 py-2.5 text-[#746773]">{formatDate(w.expectedCompletionDate)}</td>
                       <td className="px-4 py-2.5">
@@ -596,7 +651,9 @@ export const WorkforceIntelligencePage: React.FC = () => {
 
           {pendingWorkMonitoring.unassignedOrders?.length > 0 && (
             <div className="rounded-lg border border-[#F2DFB6] bg-[#FDF6E9]/50 p-3 text-xs">
-              <p className="font-semibold text-[#A8721A]">Unassigned Order Production Quantities</p>
+              <p className="font-semibold text-[#A8721A]">
+                {t('Unassigned Order Production Quantities', 'ஒதுக்கப்படாத ஆர்டர் உற்பத்தி அளவுகள்')}
+              </p>
               <div className="mt-1.5 flex flex-wrap gap-3">
                 {pendingWorkMonitoring.unassignedOrders.map((u: any) => (
                   <Link
@@ -604,7 +661,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
                     to={`/orders/${u.orderId}`}
                     className="rounded border border-[#EAE1E8] bg-white px-2.5 py-1 hover:border-[#8E2485]"
                   >
-                    <strong>{u.orderNumber}</strong> ({u.productName}): {formatNumber(u.unassignedQuantity)} unassigned
+                    <strong>{u.orderNumber}</strong> ({u.productName}): {formatNumber(u.unassignedQuantity)}{' '}
+                    {t('unassigned', 'ஒதுக்கப்படாதது')}
                   </Link>
                 ))}
               </div>
@@ -625,8 +683,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
                 <YAxis tick={{ fontSize: 11, fill: '#746773' }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="completed" name="Completed" fill="#8E2485" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="pending" name="Pending" fill="#D99126" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="completed" name={t('Completed', 'முடிந்தது')} fill="#8E2485" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" name={t('Pending', 'நிலுவை')} fill="#D99126" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -642,8 +700,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
                 <YAxis tick={{ fontSize: 11, fill: '#746773' }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="approved" name="Approved Units" fill="#249A57" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="rejected" name="Rejected Units" fill="#C94D4D" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="approved" name={t('Approved Units', 'அங்கீகரிக்கப்பட்டவை')} fill="#249A57" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rejected" name={t('Rejected Units', 'நிராகரிக்கப்பட்டவை')} fill="#C94D4D" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -657,19 +715,19 @@ export const WorkforceIntelligencePage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#EAE1E8] bg-[#FAF7F2] uppercase text-[#746773]">
               <tr>
-                <th className="px-4 py-2.5">Payment #</th>
-                <th className="px-4 py-2.5">Artisan</th>
-                <th className="px-4 py-2.5">Batch</th>
-                <th className="px-4 py-2.5">Verified Units</th>
-                <th className="px-4 py-2.5">Amount</th>
-                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">{t('Payment #', 'கட்டண எண்')}</th>
+                <th className="px-4 py-2.5">{t('Artisan')}</th>
+                <th className="px-4 py-2.5">{t('Batch', 'தொகுதி')}</th>
+                <th className="px-4 py-2.5">{t('Verified Units', 'சரிபார்த்த அலகுகள்')}</th>
+                <th className="px-4 py-2.5">{t('Amount', 'தொகை')}</th>
+                <th className="px-4 py-2.5">{t('Status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE1E8]">
               {artisanPayments.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-[#746773]">
-                    No artisan payout records in this cluster yet.
+                    {t('No artisan payout records in this cluster yet.', 'இந்த தொகுப்பில் இதுவரை ஊதியப் பதிவுகள் இல்லை.')}
                   </td>
                 </tr>
               ) : (
@@ -693,8 +751,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
       <Modal
         open={Boolean(selectedArtisan)}
         onClose={() => setSelectedArtisan(null)}
-        title={`${selectedArtisan?.name || ''} — Performance Report`}
-        subtitle={`${selectedArtisan?.artisanCode || ''} • ${selectedArtisan?.clusterName || ''} • Formula: (Q×0.30)+(D×0.25)+(E×0.20)+(C×0.15)+(F×0.10)`}
+        title={`${selectedArtisan?.name || ''} — ${t('Performance Report', 'செயல்திறன் அறிக்கை')}`}
+        subtitle={`${selectedArtisan?.artisanCode || ''} • ${selectedArtisan?.clusterName || ''} • ${t('Formula', 'சூத்திரம்')}: (Q×0.30)+(D×0.25)+(E×0.20)+(C×0.15)+(F×0.10)`}
       >
         {selectedArtisan && (
           <div className="space-y-4">
@@ -702,16 +760,16 @@ export const WorkforceIntelligencePage: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#FAF7F2] uppercase text-[#746773]">
                   <tr>
-                    <th className="px-3 py-2">Parameter</th>
-                    <th className="px-3 py-2 text-right">Weight</th>
-                    <th className="px-3 py-2 text-right">Score</th>
-                    <th className="px-3 py-2 text-right">Weighted Score</th>
+                    <th className="px-3 py-2">{t('Parameter', 'கூறு')}</th>
+                    <th className="px-3 py-2 text-right">{t('Weight', 'எடை')}</th>
+                    <th className="px-3 py-2 text-right">{t('Score', 'மதிப்பெண்')}</th>
+                    <th className="px-3 py-2 text-right">{t('Weighted Score', 'எடையுள்ள மதிப்பெண்')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EAE1E8]">
                   {selectedArtisan.weightedBreakdown.map((row: any) => (
                     <tr key={row.parameter}>
-                      <td className="px-3 py-2 font-medium">{row.parameter}</td>
+                      <td className="px-3 py-2 font-medium">{t(row.parameter)}</td>
                       <td className="px-3 py-2 text-right text-[#746773]">{row.weight}</td>
                       <td className="px-3 py-2 text-right">{row.score}</td>
                       <td className="px-3 py-2 text-right font-semibold text-[#8E2485]">
@@ -720,7 +778,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
                     </tr>
                   ))}
                   <tr className="bg-[#F7EDF6] font-bold">
-                    <td className="px-3 py-2" colSpan={3}>Overall Verified Rating</td>
+                    <td className="px-3 py-2" colSpan={3}>{t('Overall Verified Rating', 'சரிபார்க்கப்பட்ட மொத்த மதிப்பீடு')}</td>
                     <td className="px-3 py-2 text-right text-[#8E2485]">
                       {selectedArtisan.overallRating}/100
                     </td>
@@ -730,12 +788,15 @@ export const WorkforceIntelligencePage: React.FC = () => {
             </div>
             {selectedArtisan.isProvisional && (
               <p className="rounded bg-[#FDF6E9] p-2.5 text-xs text-[#A8721A]">
-                Provisional Rating: Fewer than 3 verified batches recorded. External delays (material shortages / customer changes) are excluded from delivery penalties.
+                {t(
+                  'Provisional Rating: Fewer than 3 verified batches recorded. External delays (material shortages / customer changes) are excluded from delivery penalties.',
+                  'தற்காலிக மதிப்பீடு: 3-க்கும் குறைவான சரிபார்க்கப்பட்ட தொகுதிகள் உள்ளன. மூலப்பொருள் பற்றாக்குறை அல்லது வாடிக்கையாளர் மாற்றங்களால் ஏற்படும் தாமதங்களுக்கு அபராதம் இல்லை.'
+                )}
               </p>
             )}
             <div className="flex justify-end gap-2">
               <Link to={`/artisans/${selectedArtisan.artisanId}`}>
-                <Button size="sm">View Full Historical Profile</Button>
+                <Button size="sm">{t('View Full Historical Profile', 'முழு வரலாற்று சுயவிவரத்தைக் காண்க')}</Button>
               </Link>
             </div>
           </div>
@@ -746,7 +807,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
       <Modal
         open={Boolean(verifyTarget)}
         onClose={() => setVerifyTarget(null)}
-        title={`Verify / Update ${verifyTarget?.batchNumber || ''}`}
+        title={`${t('Verify / Update', 'சரிபார் / புதுப்பி')} ${verifyTarget?.batchNumber || ''}`}
       >
         <form
           onSubmit={(e) => {
@@ -757,7 +818,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
         >
           <div>
             <label className="text-xs font-medium">
-              Verified Quantity (Max {verifyTarget?.allocatedQuantity})
+              {t('Verified Quantity', 'சரிபார்க்கப்பட்ட அளவு')} ({t('Max', 'அதிகபட்சம்')} {verifyTarget?.allocatedQuantity})
             </label>
             <input
               type="number"
@@ -769,22 +830,22 @@ export const WorkforceIntelligencePage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-medium">Delay Attribution</label>
+            <label className="text-xs font-medium">{t('Delay Attribution', 'தாமதக் காரணம்')}</label>
             <select
               value={delayReason}
               onChange={(e) => setDelayReason(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#EAE1E8] px-3 py-2 text-sm"
             >
-              <option value="none">On Time / No Delay</option>
-              <option value="material_shortage">Material Shortage (Excluded from Artisan Penalty)</option>
-              <option value="customer_change">Customer Change (Excluded from Artisan Penalty)</option>
-              <option value="artisan_delay">Artisan Delay</option>
-              <option value="equipment">Equipment Issue</option>
+              <option value="none">{t('On Time / No Delay', 'சரியான நேரம் / தாமதமில்லை')}</option>
+              <option value="material_shortage">{t('Material Shortage (Excluded from Artisan Penalty)', 'மூலப்பொருள் பற்றாக்குறை (கைவினைஞருக்கு அபராதம் இல்லை)')}</option>
+              <option value="customer_change">{t('Customer Change (Excluded from Artisan Penalty)', 'வாடிக்கையாளர் மாற்றம் (கைவினைஞருக்கு அபராதம் இல்லை)')}</option>
+              <option value="artisan_delay">{t('Artisan Delay', 'கைவினைஞர் தாமதம்')}</option>
+              <option value="equipment">{t('Equipment Issue', 'கருவி கோளாறு')}</option>
             </select>
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setVerifyTarget(null)}>Cancel</Button>
-            <Button type="submit">Save Verification</Button>
+            <Button type="button" variant="outline" onClick={() => setVerifyTarget(null)}>{t('Cancel')}</Button>
+            <Button type="submit">{t('Save Verification', 'சரிபார்ப்பை சேமி')}</Button>
           </div>
         </form>
       </Modal>
@@ -793,7 +854,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
       <Modal
         open={escalateOpen}
         onClose={() => setEscalateOpen(false)}
-        title="Escalate Issue / Request Reallocation"
+        title={t('Escalate Issue / Request Reallocation', 'பிரச்சனை மேல்முறையீடு / மறு ஒதுக்கீடு கோரு')}
       >
         <form
           onSubmit={(e) => {
@@ -803,20 +864,20 @@ export const WorkforceIntelligencePage: React.FC = () => {
           className="space-y-3"
         >
           <div>
-            <label className="text-xs font-medium">Issue Type</label>
+            <label className="text-xs font-medium">{t('Issue Type', 'பிரச்சனை வகை')}</label>
             <select
               value={escalateForm.issueType}
               onChange={(e) => setEscalateForm({ ...escalateForm, issueType: e.target.value })}
               className="mt-1 w-full rounded-lg border border-[#EAE1E8] px-3 py-2 text-sm"
             >
-              <option value="delay_escalation">Production Delay Escalation</option>
-              <option value="reallocation_request">Request Cross-Cluster Reallocation</option>
-              <option value="quality_alert">Quality Inspection Alert</option>
-              <option value="material_shortage">Raw Material Shortage</option>
+              <option value="delay_escalation">{t('Production Delay Escalation', 'உற்பத்தி தாமத மேல்முறையீடு')}</option>
+              <option value="reallocation_request">{t('Request Cross-Cluster Reallocation', 'வேறு தொகுப்பு மறு ஒதுக்கீடு கோரிக்கை')}</option>
+              <option value="quality_alert">{t('Quality Inspection Alert', 'தர ஆய்வு எச்சரிக்கை')}</option>
+              <option value="material_shortage">{t('Raw Material Shortage', 'மூலப்பொருள் பற்றாக்குறை')}</option>
             </select>
           </div>
           <div>
-            <label className="text-xs font-medium">Batch # (optional)</label>
+            <label className="text-xs font-medium">{t('Batch # (optional)', 'தொகுதி எண் (விருப்பம்)')}</label>
             <input
               value={escalateForm.batchNumber}
               onChange={(e) => setEscalateForm({ ...escalateForm, batchNumber: e.target.value })}
@@ -825,7 +886,7 @@ export const WorkforceIntelligencePage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-medium">Details for Organization Owner *</label>
+            <label className="text-xs font-medium">{t('Details for Organization Owner *', 'நிறுவன உரிமையாளருக்கான விவரங்கள் *')}</label>
             <textarea
               required
               minLength={5}
@@ -836,8 +897,8 @@ export const WorkforceIntelligencePage: React.FC = () => {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setEscalateOpen(false)}>Cancel</Button>
-            <Button type="submit">Send Escalation</Button>
+            <Button type="button" variant="outline" onClick={() => setEscalateOpen(false)}>{t('Cancel')}</Button>
+            <Button type="submit">{t('Send Escalation', 'மேல்முறையீட்டை அனுப்பு')}</Button>
           </div>
         </form>
       </Modal>
