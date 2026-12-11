@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.log
+.data/
+uploads/*
+!uploads/.gitkeep
+coverage/
+__pycache__/
+*.pyc
+.venv/
+*.tsbuildinfo

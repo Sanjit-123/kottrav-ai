@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #FAF7F2;
+    color: #2A1F29;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    border-color: #DED3DC;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #8E2485;
+    box-shadow: 0 0 0 3px rgba(142, 36, 133, 0.12);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #6B5D69;
+    background-color: #F7F3EF;
+  }
+
+  tbody tr {
+    transition: background-color 120ms ease;
+  }
+}
+
+.font-serif-brand {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+@keyframes kottravFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes chatBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-kottrav-float {
+  animation: kottravFloat 3.2s ease-in-out infinite;
+}
+
+.animate-chat-bubble {
+  animation: chatBubbleIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes charBlink {
+  0%, 44%, 48%, 90%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 93% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes charWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-16deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  60% {
+    transform: rotate(-12deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes charHeadBob {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-2deg) translateY(-1px);
+  }
+}
+
+.animate-char-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: charBlink 4.6s ease-in-out infinite;
+}
+
+.animate-char-wave {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: charWave 2.4s ease-in-out infinite;
+}
+
+.animate-char-head {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: charHeadBob 3.4s ease-in-out infinite;
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6C9D4;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #BDA9BA;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
